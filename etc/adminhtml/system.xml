@@ -1,0 +1,53 @@
+
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="payment" translate="label" type="text" sortOrder="500" showInDefault="1" showInWebsite="1" showInStore="1">
+            <group id="paypossible_gateway" translate="label" type="text" sortOrder="700" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>PayPossible Payment Gateway</label>
+                <field id="active" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable PayPossible</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="title" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Title</label>
+                    <comment>Title displayed at checkout</comment>
+                    <validate>required-entry</validate>
+                </field>
+                <field id="merchant_id" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Merchant ID</label>
+                    <validate>required-entry</validate>
+                    <comment>The Merchant ID provided by PayPossible</comment>
+                </field>
+                <field id="merchant_token" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Merchant Token</label>
+                    <validate>required-entry</validate>
+                    <comment>API Token for authenticating requests</comment>
+                </field>
+                <field id="test_domain" translate="label" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Test Domain</label>
+                    <comment>Default: app-staging.paypossible.com</comment>
+                    <value>app-staging.paypossible.com</value>
+                </field>
+                <field id="live_domain" translate="label" type="text" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Live Domain</label>
+                    <comment>Default: app.paypossible.com</comment>
+                    <value>app.paypossible.com</value>
+                </field>
+                <field id="test_mode" translate="label" type="select" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Test Mode</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>If enabled, the Test Domain will be used.</comment>
+                    <validate>required-entry</validate>
+                    <value>1</value>
+                </field>
+                <field id="payment_method_description" translate="label" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Payment Method Description</label>
+                    <validate>required-entry</validate>
+                    <comment>Payment method description at checkout</comment>
+                    <value>Check My Payment Options (Financing, Leasing)</value>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

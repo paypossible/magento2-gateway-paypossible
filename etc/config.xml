@@ -1,0 +1,35 @@
+
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/config.xsd">
+    <default>
+        <payment>
+            <paypossible_gateway>
+                <active>1</active>
+                <title>Check My Payment Options (Financing, Leasing)</title>
+                <merchant_id></merchant_id>
+                <merchant_token></merchant_token>
+                <test_domain>app-staging.paypossible.com</test_domain>
+                <live_domain>app.paypossible.com</live_domain>
+                <test_mode>1</test_mode>
+                <payment_method_description>Check My Payment Options (Financing, Leasing)</payment_method_description>
+            </paypossible_gateway>
+        </payment>
+    </default>
+</config>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Payment/etc/config.xsd">
+    <default>
+        <payment>
+            <paypossible_gateway>
+                <active>1</active>
+                <model>PayPossible\PaymentGateway\Model\Gateway</model>
+                <title>Check My Payment Options (Financing, Leasing)</title>
+                <merchant_id></merchant_id>
+                <merchant_token></merchant_token>
+                <test_domain>app-staging.paypossible.com</test_domain>
+                <live_domain>app.paypossible.com</live_domain>
+                <test_mode>1</test_mode>
+            </paypossible_gateway>
+        </payment>
+    </default>
+</config>
