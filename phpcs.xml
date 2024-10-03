@@ -1,0 +1,14 @@
+<?xml version="1.0"?>                                                                                                                                                                                                
+<ruleset name="Magento2">
+    <description>Magento 2 coding standard</description>
+    <rule ref="PSR1"/>
+    <rule ref="PSR2"/>
+    <rule ref="Magento2"/>
+    <fileExtensions>
+        <extension>php</extension>
+        <extension>phtml</extension>
+        <extension>xml</extension>
+    </fileExtensions>
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+
+</ruleset>                                                                                                                                                                                                           

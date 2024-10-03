@@ -1,4 +1,3 @@
-
 <?php
 namespace PayPossible\PaymentGateway\Controller\Redirect;
 
@@ -8,9 +7,23 @@ use Magento\Framework\Controller\Result\RedirectFactory;
 
 class Index extends \Magento\Framework\App\Action\Action
 {
+    /**
+     * @var Order $order
+     */
     protected $order;
+
+    /**
+     * @var RedirectFactory $redirectFactory
+     */
     protected $redirectFactory;
 
+    /**
+     * Construct the action
+     *
+     * @param Context $context
+     * @param Order $order
+     * @param RedirectFactory $redirectFactory
+     */
     public function __construct(
         Context $context,
         Order $order,
@@ -21,6 +34,9 @@ class Index extends \Magento\Framework\App\Action\Action
         parent::__construct($context);
     }
 
+    /**
+     * Execute the action
+     */
     public function execute()
     {
         // You can check the transaction status here

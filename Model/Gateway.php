@@ -6,11 +6,34 @@ use Magento\Framework\UrlInterface;
 
 class Gateway extends AbstractMethod
 {
+    /**
+     * @var string
+     */
     protected $_code = 'paypossible_gateway';
+
+    /**
+     * @var bool
+     */
     protected $_isInitializeNeeded = true;
+
+    /**
+     * @var bool
+     */
     protected $_isGateway = true;
+
+    /**
+     * @var bool
+     */
     protected $_canAuthorize = true;
+
+    /**
+     * @var bool
+     */
     protected $_canCapture = true;
+
+    /**
+     * @var bool
+     */
     protected $_canRefund = true;
 
     /**
@@ -18,6 +41,9 @@ class Gateway extends AbstractMethod
      */
     protected $urlBuilder;
 
+    /**
+     * Construct the gateway
+     */
     public function __construct(
         \Magento\Framework\Model\Context $context,
         \Magento\Framework\Registry $registry,
@@ -40,6 +66,9 @@ class Gateway extends AbstractMethod
         $this->urlBuilder = $urlBuilder;
     }
 
+    /**
+     * Initilaize gateway
+     */
     public function initialize($paymentAction, $stateObject)
     {
         // Initialize the payment

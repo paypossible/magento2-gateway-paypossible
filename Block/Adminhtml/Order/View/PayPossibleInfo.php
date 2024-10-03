@@ -5,9 +5,13 @@ use Magento\Framework\View\Element\Template;
 
 class PayPossibleInfo extends Template
 {
-    public function getPayPossibleId($order)
+    /**
+     * Returns the PayPossible ID associated with the order
+     *
+     * @param \Magento\Sales\Model\Order $order The order being viewed
+     */
+    public function getPayPossibleId(\Magento\Sales\Model\Order $order): ?string
     {
-        return $order->getPayment()->getAdditionalInformation('paypossible_id');
+        return $order->getPayment()->getAdditionalInformation()['paypossible_id'] ?? null;
     }
 }
-

@@ -1,4 +1,3 @@
-
 <?php
 namespace PayPossible\PaymentGateway\Controller\Callback;
 
@@ -10,10 +9,29 @@ use Psr\Log\LoggerInterface;
 
 class Index extends Action
 {
+    /**
+     * @var Order
+     */
     protected $order;
+
+    /**
+     * @var LoggerInterface
+     */
     protected $logger;
+
+    /**
+     * @var OrderSender
+     */
     protected $orderSender;
 
+    /**
+     * Constructor for action
+     *
+     * @param Context $context
+     * @param Order $order
+     * @param OrderSender $orderSender
+     * @param LoggerInterface $logger
+     */
     public function __construct(
         Context $context,
         Order $order,
@@ -26,6 +44,9 @@ class Index extends Action
         parent::__construct($context);
     }
 
+    /**
+     * Execute the action
+     */
     public function execute()
     {
         // Get the JSON payload sent by PayPossible
