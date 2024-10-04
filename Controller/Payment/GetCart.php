@@ -203,6 +203,7 @@ class GetCart extends Action
                     'zip' => $customerAddress->getPostcode(),
                 ],
                 'ip_address' => $quote->getRemoteIp(),
+                "channel" => "magento2",
                 'callback_url' => $this->_urlBuilder->getUrl("paypossible/payment/success", ['_secure' => true]),
                 'cancel_url' => $this->_urlBuilder->getUrl("paypossible/payment/cancel", ['_secure' => true]),
                 'redirect_url' => $this->_urlBuilder->getUrl("paypossible/payment/success", ['_secure' => true])
