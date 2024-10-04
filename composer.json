@@ -32,7 +32,9 @@
         ]
     },
     "require-dev": {
-        "magento/magento-coding-standard": "^34.0"
+        "magento/magento-coding-standard": "^34.0",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "magento/php-compatibility-fork": "^0.1.0"
     },
     "config": {
         "allow-plugins": {
