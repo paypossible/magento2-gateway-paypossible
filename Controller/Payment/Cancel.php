@@ -24,42 +24,29 @@ class Cancel extends Action implements CsrfAwareActionInterface
     protected $scopeConfig;
 
     /**
-     * @var \Magento\Sales\Model\OrderFactory
-     */
-    protected $orderFactory;
-
-    /**
      * @var \Magento\Framework\Message\ManagerInterface
      */
     protected $_messageManager;
 
     /**
-     * @var \Magento\Framework\Message\ManagerInterface
+     * @var \PayPossible\PaymentGateway\Logger\Logger
      */
-    protected $onePage;
-
     protected $logger;
     
     /**
      * __construct
      *
      * @param Context $context
-     * @param \Magento\Checkout\Model\Type\Onepage $onePage
-     * @param \Magento\Sales\Model\OrderFactory $orderFactory
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig
      * @param \Magento\Framework\Message\ManagerInterface $messageManager
      * @param \PayPossible\PaymentGateway\Logger\Logger $logger
      */
     public function __construct(
         Context $context,
-        \Magento\Checkout\Model\Type\Onepage $onePage,
-        \Magento\Sales\Model\OrderFactory $orderFactory,
         \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig,
         \Magento\Framework\Message\ManagerInterface $messageManager,
         \PayPossible\PaymentGateway\Logger\Logger $logger
     ) {
-        $this->orderFactory = $orderFactory;
-        $this->onePage = $onePage;
         $this->scopeConfig = $scopeConfig;
         parent::__construct($context);
         $this->_messageManager = $messageManager;
@@ -95,18 +82,11 @@ class Cancel extends Action implements CsrfAwareActionInterface
     public function execute()
     {
         try {
-            $params = $this->getRequest()->getParams();
-            $this->logger->info('paramData cancel '.json_encode($paramData));
-            $orderId = $this->onePage->getCheckout()->getLastOrderId();
-            $order = $this->orderFactory->create()->load($orderId);
-            $orderState = Order::STATE_PENDING_PAYMENT;
-            $order->setState($orderState)->setStatus(Order::STATE_PENDING_PAYMENT);
-            $order->save();
-            return $this->resultRedirectFactory->create()->setPath('checkout/onepage/failure', ['_current' => true]);
+            return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
         } catch (\Exception $e) {
             $this->logger->info('cancel exception '.$e->getMessage());
             $this->_messageManager->addError($e->getMessage());
-            return $this->resultRedirectFactory->create()->setPath('checkout/onepage/failure', ['_current' => true]);
+            return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
         }
     }
 }
