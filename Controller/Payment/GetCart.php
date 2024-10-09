@@ -152,7 +152,8 @@ class GetCart extends Action
             'items' => $lineItems,
             'shipping' => $stripeShippingAmount,
             'discount' => $totalDiscount,
-            'tax' => $totalTax
+            'tax' => $totalTax,
+            'reference_id' => $quote->getId(),
         ];
         $this->curl->setOption(CURLOPT_RETURNTRANSFER, true);
         $this->curl->setOption(CURLOPT_ENCODING, '');
@@ -187,6 +188,7 @@ class GetCart extends Action
                 'merchant' => [
                     'url' => "https://$getUrl/api/v1/merchants/".$merchantId.'/'
                 ],
+                'reference_id' => $quote->getId(),
                 "agree" => true,
                 "purpose" => "large_purchases",
                 'personal' => [
@@ -203,10 +205,10 @@ class GetCart extends Action
                     'zip' => $customerAddress->getPostcode(),
                 ],
                 'ip_address' => $quote->getRemoteIp(),
-                "channel" => "magento2",
+                'channel' => 'magento2',
                 'callback_url' => $this->_urlBuilder->getUrl("paypossible/payment/success", ['_secure' => true]),
                 'cancel_url' => $this->_urlBuilder->getUrl("paypossible/payment/cancel", ['_secure' => true]),
-                'redirect_url' => $this->_urlBuilder->getUrl("paypossible/payment/success", ['_secure' => true])
+                'redirect_url' => $this->_urlBuilder->getUrl("paypossible/payment/redirect", ['_secure' => true])
             ];
             $this->curl->post($apiUrl, json_encode($request));
             $jsonResponse = $this->curl->getBody();

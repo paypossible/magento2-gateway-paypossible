@@ -18,7 +18,7 @@
                     <label>Merchant ID</label>
                     <validate>required-entry</validate>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
-                </field> 
+                </field>
 
                 <field id="merchant_token" translate="label" type="obscure" sortOrder="105" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Merchant Token</label>
@@ -26,37 +26,71 @@
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
                 </field>
 
-                <field id="sandbox_mode" translate="label" type="select" sortOrder="106" showInDefault="1" showInWebsite="1" showInStore="0">
+                <field id="merchant_name" translate="label" type="text" sortOrder="106" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant Name</label>
+                    <validate>required-entry</validate>
+                </field>
+
+                <field id="merchant_address" translate="label" type="text" sortOrder="107" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant Address</label>
+                    <validate>required-entry</validate>
+                </field>
+
+                <field id="merchant_city" translate="label" type="text" sortOrder="108" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant City</label>
+                    <validate>required-entry</validate>
+                </field>
+
+                <field id="merchant_state" translate="label" type="text" sortOrder="109" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant State</label>
+                    <validate>required-entry</validate>
+                </field>
+                <field id="merchant_postal_code" translate="label" type="text" sortOrder="110" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant Postal Code</label>
+                    <validate>required-entry</validate>
+                </field>
+
+                <field id="merchant_email" translate="label" type="text" sortOrder="111" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant Email Address</label>
+                    <validate>required-entry validate-email</validate>
+                </field>
+
+                <field id="merchant_phone" translate="label" type="text" sortOrder="112" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant Phone Number</label>
+                    <validate>required-entry</validate>
+                </field>
+
+                <field id="sandbox_mode" translate="label" type="select" sortOrder="113" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Test Mode</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
 
-                <field id="sandbox_domain" translate="label" type="text" sortOrder="107" showInDefault="1" showInWebsite="1" showInStore="0">
+                <field id="sandbox_domain" translate="label" type="text" sortOrder="114" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Test Domain</label>
                     <depends>
                         <field id="sandbox_mode">1</field>
                     </depends>
                 </field>
 
-                <field id="production_domain" translate="label" type="text" sortOrder="108" showInDefault="1" showInWebsite="1" showInStore="0">
+                <field id="production_domain" translate="label" type="text" sortOrder="115" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Live Domain</label>
                     <depends>
                         <field id="sandbox_mode">0</field>
                     </depends>
                 </field>
 
-                <field id="allowspecific" translate="label" type="allowspecific" sortOrder="109" showInDefault="1" showInWebsite="1" showInStore="0">
+                <field id="allowspecific" translate="label" type="allowspecific" sortOrder="116" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Payment from Applicable Countries</label>
                     <source_model>Magento\Payment\Model\Config\Source\Allspecificcountries</source_model>
                 </field>
 
-                <field id="specificcountry" translate="label" type="multiselect" sortOrder="110" showInDefault="1" showInWebsite="1" showInStore="0">
+                <field id="specificcountry" translate="label" type="multiselect" sortOrder="117" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Payment from Specific Countries</label>
                     <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
                     <depends><field id="allowspecific">1</field></depends>
                 </field>
 
-                <field id="payment_method_description" translate="label comment" type="textarea" sortOrder="111" showInDefault="1" showInWebsite="1" showInStore="1">
+                <field id="payment_method_description" translate="label comment" type="textarea" sortOrder="118" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Payment Method Description</label>
                     <validate>required-entry</validate>
                     <comment>This message will appear on checkout page.</comment>
