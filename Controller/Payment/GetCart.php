@@ -108,7 +108,7 @@ class GetCart extends Action
     }
 
     /**
-     * Create stripe data for checkout page
+     * Create paypossible cart data object
      */
     public function execute()
     {
@@ -147,10 +147,10 @@ class GetCart extends Action
                 ];
             }
         }
-        $stripeShippingAmount = round($quote->getShippingAddress()->getShippingAmount());
+        $shippingAmount = round($quote->getShippingAddress()->getShippingAmount());
         $request = [
             'items' => $lineItems,
-            'shipping' => $stripeShippingAmount,
+            'shipping' => $shippingAmount,
             'discount' => $totalDiscount,
             'tax' => $totalTax,
             'reference_id' => $quote->getId(),

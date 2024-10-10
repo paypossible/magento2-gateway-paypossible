@@ -6,9 +6,6 @@ use Magento\Framework\Stdlib\DateTime\DateTime;
 use Magento\Customer\Model\Session;
 use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 
-/**
- * Stripe data helper.
- */
 class Data extends \Magento\Framework\App\Helper\AbstractHelper
 {
     public const METHOD_CODE = \PayPossible\PaymentGateway\Model\PaymentMethod::METHOD_CODE;

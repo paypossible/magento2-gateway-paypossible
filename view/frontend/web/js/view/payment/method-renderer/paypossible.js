@@ -97,9 +97,6 @@ define(
                     function (data) {
                         window.location.href = data.app_url;
                         console.log(data);
-                        // that.stripeObject.redirectToCheckout({
-                        //     sessionId: data.id
-                        // });
                     },
                     function (error) {
                         $('body').trigger('processStop');

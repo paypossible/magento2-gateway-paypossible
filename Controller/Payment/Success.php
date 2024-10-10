@@ -9,6 +9,7 @@ use Magento\Customer\Model\Session;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\App\Request\InvalidRequestException;
+use Magento\Sales\Api\InvoiceRepositoryInterface;
 
 class Success extends Action implements CsrfAwareActionInterface
 {
@@ -16,6 +17,11 @@ class Success extends Action implements CsrfAwareActionInterface
      * @var array
      */
     protected $_publicActions = ['success'];
+
+    /**
+     * @var InvoiceRepositoryInterface
+     */
+    protected $invoiceRepository;
     
     /**
      * @var PageFactory
@@ -73,6 +79,37 @@ class Success extends Action implements CsrfAwareActionInterface
     protected $helper;
 
     /**
+     * @var \Magento\Sales\Api\OrderRepositoryInterface
+     */
+    protected $_orderRepository;
+
+    /**
+     * @var \Magento\Sales\Model\Service\InvoiceService
+     */
+    protected $_invoiceService;
+
+    /**
+     * @var \Magento\Framework\DB\Transaction
+     */
+    protected $_transaction;
+
+    /**
+     * @var \Magento\Sales\Model\Service\InvoiceService
+     */
+    protected $_invoiceEmailSender;
+
+    /**
+     * @var \Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface
+     */
+    private $transactionBuilder;
+
+    /**
+     * @var \Magento\Sales\Model\OrderFactory
+     */
+    private $orderFactory;
+
+
+    /**
      * @param Context $context
      * @param PageFactory $resultPageFactory
      * @param Session $customerSession
@@ -85,6 +122,13 @@ class Success extends Action implements CsrfAwareActionInterface
      * @param \PayPossible\PaymentGateway\Logger\Logger $logger
      * @param \Magento\Framework\HTTP\Client\Curl $curl
      * @param \PayPossible\PaymentGateway\Helper\Data $helper
+     * @param \Magento\Sales\Api\OrderRepositoryInterface $orderRepository
+     * @param \Magento\Sales\Model\Service\InvoiceService $invoiceService
+     * @param \Magento\Sales\Model\Order\Email\Sender\InvoiceSender $invoiceEmailSender
+     * @param \Magento\Framework\DB\Transaction $transaction
+     * @param InvoiceRepositoryInterface $invoiceRepository
+     * @param \Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface $transactionBuilder
+     * @param \Magento\Sales\Model\OrderFactory $orderFactory
      */
     public function __construct(
         Context $context,
@@ -98,7 +142,14 @@ class Success extends Action implements CsrfAwareActionInterface
         \Magento\Quote\Model\QuoteFactory $quoteFactory,
         \PayPossible\PaymentGateway\Logger\Logger $logger,
         \Magento\Framework\HTTP\Client\Curl $curl,
-        \PayPossible\PaymentGateway\Helper\Data $helper
+        \PayPossible\PaymentGateway\Helper\Data $helper,
+        \Magento\Sales\Api\OrderRepositoryInterface $orderRepository,
+        \Magento\Sales\Model\Service\InvoiceService $invoiceService,
+        \Magento\Sales\Model\Order\Email\Sender\InvoiceSender $invoiceEmailSender,
+        \Magento\Framework\DB\Transaction $transaction,
+        InvoiceRepositoryInterface $invoiceRepository,
+        \Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface $transactionBuilder,
+        \Magento\Sales\Model\OrderFactory $orderFactory
     ) {
         $this->_customerSession = $customerSession;
         $this->_resultPageFactory = $resultPageFactory;
@@ -111,6 +162,13 @@ class Success extends Action implements CsrfAwareActionInterface
         $this->logger = $logger;
         $this->curl = $curl;
         $this->helper = $helper;
+        $this->_orderRepository = $orderRepository;
+        $this->_invoiceService = $invoiceService;
+        $this->_invoiceEmailSender = $invoiceEmailSender;
+        $this->_transaction = $transaction;
+        $this->invoiceRepository = $invoiceRepository;
+        $this->transactionBuilder = $transactionBuilder;
+        $this->orderFactory = $orderFactory;
         parent::__construct($context);
     }
 
@@ -161,10 +219,7 @@ class Success extends Action implements CsrfAwareActionInterface
      */
     public function createOrder($paramData)
     {
-        $quote = $this->checkoutSession->getQuote();
-        if ($quote->getCustomerIsGuest()) {
-            $quote = $this->quoteFactory->create()->load($paramData['reference_id']);
-        }
+        $quote = $this->quoteFactory->create()->load($paramData['reference_id']);
         $email = $quote->getBillingAddress()->getEmail();
         if ($quote->getBillingAddress()->getEmail() == null) {
             $email = $this->session->getPayPossibleGuestUserEmail();
@@ -249,13 +304,99 @@ class Success extends Action implements CsrfAwareActionInterface
         
         $additionalInfo = [];
         $payment->setMethod(\PayPossible\PaymentGateway\Model\PaymentMethod::METHOD_CODE);
-        
-        $quote->collectTotals();
-        $order = $this->quoteManagement->placeOrder($paramData['reference_id']);
+        $quote->setPayPossibleOrderId($paramData['order_id']);
+        $quote->collectTotals()->save();
+        $order = $this->quoteManagement->submit($quote);
+        $magentoOrderId = $order->getId();
+        $order = $this->_orderRepository->get($magentoOrderId);
+        if($order->canInvoice()) {
+            $transactionId = $this->createTransaction($magentoOrderId, $paramData);
+            $order->setPayPossibleOrderId($paramData['order_id']);
+            $invoice = $this->_invoiceService->prepareInvoice($order);
+            $invoice->setRequestedCaptureCase(\Magento\Sales\Model\Order\Invoice::CAPTURE_ONLINE);
+            $invoice->setTransactionId($paramData['order_id']);
+            $invoice->register();
+            $invoice->save();
+            $invoice->getOrder()->setIsInProcess(true);
+            //send notification code
+            $order->addStatusHistoryComment(
+                __('Notified customer about invoice #%1.', $invoice->getId())
+            )
+            ->setIsCustomerNotified(true)
+            ->setState(\Magento\Sales\Model\Order::STATE_COMPLETE)
+            ->setStatus(\Magento\Sales\Model\Order::STATE_COMPLETE)
+            ->save();
+            $transactionSave = $this->_transaction->addObject(
+                $invoice
+            )->addObject(
+                $invoice->getOrder()
+            );
+            $transactionSave->save();
+            $this->_invoiceEmailSender->send($invoice);
 
+        }
         $this->checkoutSession->setQuoteId(null);
         $quote->setIsActive(false);
         $this->quoteRepository->save($quote);
     }
-    
+
+    /**
+     * Create transaction for paypossible placed order
+     *
+     * @param int $orderId
+     * @param array $paramData
+     */
+    public function createTransaction($orderId, $paramData)
+    {
+        try {
+            $order = $this->orderFactory->create()->load($orderId);
+            $paypossibleFinalResponse['id'] = $paramData['order_id'];
+            $paypossibleFinalResponse['currency'] = $order->getBaseCurrencyCode();
+            $paypossibleFinalResponse['amount'] = $order->getBaseGrandTotal();
+            $paypossibleFinalResponse['amount_received'] = $order->getBaseGrandTotal();
+            $paypossibleFinalResponse['capture_method'] = \PayPossible\PaymentGateway\Model\PaymentMethod::METHOD_CODE;
+            $paypossibleFinalResponse['charge_id'] = $paramData['order_id'];
+            $paypossibleFinalResponse['payment_intent_id'] = $paramData['order_id'];
+            //get payment object from order object
+            $payment = $order->getPayment();
+            if ($payment != null) {
+                $payment->setLastTransId($paramData['order_id']);
+                $payment->setTransactionId($paramData['order_id']);
+                $payment->setAdditionalInformation(
+                    [\Magento\Sales\Model\Order\Payment\Transaction::RAW_DETAILS => (array) $paypossibleFinalResponse]
+                );
+                $formatedPrice = $order->getBaseCurrency()->formatTxt(
+                    $order->getGrandTotal()
+                );
+        
+                $message = __('The authorized amount is %1.', $formatedPrice);
+                //get the object of builder class
+                $trans = $this->transactionBuilder;
+                $transaction = $trans->setPayment($payment)
+                ->setOrder($order)
+                ->setTransactionId($paramData['order_id'])
+                ->setAdditionalInformation(
+                    [\Magento\Sales\Model\Order\Payment\Transaction::RAW_DETAILS => (array) $paypossibleFinalResponse]
+                )
+                ->setFailSafe(true)
+                //build method creates the transaction and returns the object
+                ->build(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_CAPTURE);
+        
+                $payment->addTransactionCommentsToOrder(
+                    $transaction,
+                    $message
+                );
+                $payment->save();
+                $order->save();
+        
+                return $transaction->save()->getTransactionId();
+            } else {
+                $this->createTransaction($orderId, $paramData);
+            }
+        } catch (\Exception $e) {
+            $this->createTransaction($orderId, $paramData);
+            $this->logger->info('Create Transction'.$e->getMessage());
+            $this->logger->info('Create Transction response'.$response);
+        }
+    }    
 }
