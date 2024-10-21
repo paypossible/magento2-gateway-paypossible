@@ -2,11 +2,9 @@
 
 namespace PayPossible\PaymentGateway\Plugin;
 
-use Magento\Sales\Api\Data\OrderExtensionFactory;
-use Magento\Sales\Api\Data\OrderExtensionInterface;
 use Magento\Sales\Api\Data\OrderInterface;
-use Magento\Sales\Api\Data\OrderSearchResultInterface;
-use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Sales\Model\OrderRepository;
+use PayPossible\PaymentGateway\Model\OrderExtensionFactory;
 
 /**
  * Class OrderRepositoryPlugin
@@ -39,40 +37,23 @@ class OrderRepositoryPlugin {
      * @param OrderInterface $order
      * @return void
      */
-    public function afterGet(OrderRepositoryInterface $subject, OrderInterface $order) {
-        $paypossibleOrderId = $order->getData(self::FIELD_NAME);
-        $extensionAttributes = $order->getExtensionAttributes();
-        $extensionAttributes = $extensionAttributes ? $extensionAttributes : $this->extensionFactory->create();
-        $extensionAttributes->setPaypossibleOrderId($paypossibleOrderId ?? '');
-        $order->setExtensionAttributes($extensionAttributes);
+
+    public function afterGet(OrderRepository $subject, OrderInterface $order)
+    {
+        // Get extension attributes
+        $orderExtensionAttributes = $order->getExtensionAttributes();
+        
+        // If extension attributes are not set, create a new instance
+        if (!$orderExtensionAttributes) {
+            $orderExtensionAttributes = $this->orderExtensionFactory->create();
+            $paypossibleOrderId = $orderExtensionAttributes->getData(self::FIELD_NAME);
+            $orderExtensionAttributes->setPaypossibleOrderId($paypossibleOrderId);
+        }
+        
+        // Set the extension attributes back to the order
+        $order->setExtensionAttributes($orderExtensionAttributes);
+
         return $order;
     }
-
-  /**
-   * @param OrderRepositoryInterface $subject
-   * @param OrderSearchResultInterface $searchResult
-   * @return void
-   */
-  public function afterGetList(OrderRepositoryInterface $subject, OrderSearchResultInterface $searchResult) {
-    $orders = $searchResult->getItems();
-    foreach ($orders as &$order) {
-      $order = $this->afterGet($subject, $order);
-    }
-    return $searchResult;
-  }
-
-  /**
-   * @param OrderRepositoryInterface $subject
-   * @param OrderInterface $order
-   * @return void
-   */
-  public function beforeSave(OrderRepositoryInterface $subject, OrderInterface $order) {
-    $extensionAttributes = $order->getExtensionAttributes() ?: $this->extensionFactory->create();
-    if ($extensionAttributes !== null && $extensionAttributes->getPaypossibleOrderId() !== null) {
-      $paypossibleOrderId = $extensionAttributes->getPaypossibleOrderId();
-      $order->setExtensionAttributes($paypossibleOrderId);
-    }
-    return [$order];
-  }
 
 }

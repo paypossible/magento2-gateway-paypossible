@@ -224,72 +224,6 @@ class Success extends Action implements CsrfAwareActionInterface
         if ($quote->getBillingAddress()->getEmail() == null) {
             $email = $this->session->getPayPossibleGuestUserEmail();
         }
-        $merchantToken = $this->helper->getConfigValue('merchant_token');
-        $merchantId = $this->helper->getConfigValue('merchant_id');
-        $merchantName = $this->helper->getConfigValue('merchant_name');
-        $merchantAddress = $this->helper->getConfigValue('merchant_address');
-        $merchantCity = $this->helper->getConfigValue('merchant_city');
-        $merchantState = $this->helper->getConfigValue('merchant_state');
-        $merchantEmail = $this->helper->getConfigValue('merchant_email');
-        $merchantPhone = $this->helper->getConfigValue('merchant_phone');
-        $merchantPostalCode = $this->helper->getConfigValue('merchant_postal_code');
-
-        $lineItems = [];
-        foreach ($quote->getAllVisibleItems() as $item) {
-            $itemQty = (int) $item->getQty();
-            $lineItems[] = [
-                "description" => $item->getDescription() ?? $item->getName(),
-                "quantity" => $itemQty,
-                "price" => $item->getPrice(),
-                "sku" =>  $item->getSku()                
-            ];
-        }
-        $request = [
-            'user' => [
-                'first_name' => $quote->getCustomerFirstname(),
-                'last_name' => $quote->getCustomerLastname(),
-                'email' => $email
-            ],
-            'merchant' => [
-                "name" => $merchantName,
-                'code' => $merchantId,
-                'address' => [
-                    'street1' => $merchantAddress,
-                    'city' => $merchantCity,
-                    'state' => $merchantState,
-                    'zip' => $merchantPostalCode,
-                ],
-                "email" => [
-                    "email" => $merchantEmail
-                ],
-                "phone" => [
-                    "number" => $merchantPhone,
-                    "primary" => true,
-                ]
-            ],
-            'lead' => [
-                "amount" => $quote->getGrandTotal(),
-                "status" => 'initial',
-            ],
-            'items' => $lineItems,
-        ];
-        $getUrl = $this->helper->getApiUrl();
-        $orderId = $paramData['order_id'];
-        $apiUrl = "https://$getUrl/api/v1/orders/$orderId/ship/";
-        $this->curl->setOption(CURLOPT_RETURNTRANSFER, true);
-        $this->curl->setOption(CURLOPT_ENCODING, '');
-        $this->curl->setOption(CURLOPT_MAXREDIRS, '10');
-        $this->curl->setOption(CURLOPT_TIMEOUT, 0);
-        $this->curl->setOption(CURLOPT_FOLLOWLOCATION, true);
-        $this->curl->setOption(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
-        $this->curl->setOption(CURLOPT_CUSTOMREQUEST, 'POST');
-        $this->curl->setOption(CURLOPT_POST, true);
-        $this->curl->addHeader("Content-Type", "application/json");
-        $this->curl->addHeader("accept", "application/json");
-        $this->curl->addHeader("Authorization", "Token ".$merchantToken);
-        $this->curl->post($apiUrl, json_encode($request));
-        $jsonResponse = $this->curl->getBody();
-        $response = json_decode($jsonResponse, true);
         if (!$this->_customerSession->isLoggedIn() && empty($quote->getCustomerId())) {
             $email = $quote->getBillingAddress()->getEmail();
             if ($quote->getBillingAddress()->getEmail() == null) {
@@ -304,99 +238,14 @@ class Success extends Action implements CsrfAwareActionInterface
         
         $additionalInfo = [];
         $payment->setMethod(\PayPossible\PaymentGateway\Model\PaymentMethod::METHOD_CODE);
-        $quote->setPayPossibleOrderId($paramData['order_id']);
+        $quote->setPaypossibleOrderId($paramData['order_id']);
         $quote->collectTotals()->save();
         $order = $this->quoteManagement->submit($quote);
         $magentoOrderId = $order->getId();
         $order = $this->_orderRepository->get($magentoOrderId);
-        if($order->canInvoice()) {
-            $transactionId = $this->createTransaction($magentoOrderId, $paramData);
-            $order->setPayPossibleOrderId($paramData['order_id']);
-            $invoice = $this->_invoiceService->prepareInvoice($order);
-            $invoice->setRequestedCaptureCase(\Magento\Sales\Model\Order\Invoice::CAPTURE_ONLINE);
-            $invoice->setTransactionId($paramData['order_id']);
-            $invoice->register();
-            $invoice->save();
-            $invoice->getOrder()->setIsInProcess(true);
-            //send notification code
-            $order->addStatusHistoryComment(
-                __('Notified customer about invoice #%1.', $invoice->getId())
-            )
-            ->setIsCustomerNotified(true)
-            ->setState(\Magento\Sales\Model\Order::STATE_COMPLETE)
-            ->setStatus(\Magento\Sales\Model\Order::STATE_COMPLETE)
-            ->save();
-            $transactionSave = $this->_transaction->addObject(
-                $invoice
-            )->addObject(
-                $invoice->getOrder()
-            );
-            $transactionSave->save();
-            $this->_invoiceEmailSender->send($invoice);
-
-        }
+        $order->setPaypossibleOrderId($paramData['order_id'])->save();
         $this->checkoutSession->setQuoteId(null);
         $quote->setIsActive(false);
         $this->quoteRepository->save($quote);
     }
-
-    /**
-     * Create transaction for paypossible placed order
-     *
-     * @param int $orderId
-     * @param array $paramData
-     */
-    public function createTransaction($orderId, $paramData)
-    {
-        try {
-            $order = $this->orderFactory->create()->load($orderId);
-            $paypossibleFinalResponse['id'] = $paramData['order_id'];
-            $paypossibleFinalResponse['currency'] = $order->getBaseCurrencyCode();
-            $paypossibleFinalResponse['amount'] = $order->getBaseGrandTotal();
-            $paypossibleFinalResponse['amount_received'] = $order->getBaseGrandTotal();
-            $paypossibleFinalResponse['capture_method'] = \PayPossible\PaymentGateway\Model\PaymentMethod::METHOD_CODE;
-            $paypossibleFinalResponse['charge_id'] = $paramData['order_id'];
-            $paypossibleFinalResponse['payment_intent_id'] = $paramData['order_id'];
-            //get payment object from order object
-            $payment = $order->getPayment();
-            if ($payment != null) {
-                $payment->setLastTransId($paramData['order_id']);
-                $payment->setTransactionId($paramData['order_id']);
-                $payment->setAdditionalInformation(
-                    [\Magento\Sales\Model\Order\Payment\Transaction::RAW_DETAILS => (array) $paypossibleFinalResponse]
-                );
-                $formatedPrice = $order->getBaseCurrency()->formatTxt(
-                    $order->getGrandTotal()
-                );
-        
-                $message = __('The authorized amount is %1.', $formatedPrice);
-                //get the object of builder class
-                $trans = $this->transactionBuilder;
-                $transaction = $trans->setPayment($payment)
-                ->setOrder($order)
-                ->setTransactionId($paramData['order_id'])
-                ->setAdditionalInformation(
-                    [\Magento\Sales\Model\Order\Payment\Transaction::RAW_DETAILS => (array) $paypossibleFinalResponse]
-                )
-                ->setFailSafe(true)
-                //build method creates the transaction and returns the object
-                ->build(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_CAPTURE);
-        
-                $payment->addTransactionCommentsToOrder(
-                    $transaction,
-                    $message
-                );
-                $payment->save();
-                $order->save();
-        
-                return $transaction->save()->getTransactionId();
-            } else {
-                $this->createTransaction($orderId, $paramData);
-            }
-        } catch (\Exception $e) {
-            $this->createTransaction($orderId, $paramData);
-            $this->logger->info('Create Transction'.$e->getMessage());
-            $this->logger->info('Create Transction response'.$response);
-        }
-    }    
 }

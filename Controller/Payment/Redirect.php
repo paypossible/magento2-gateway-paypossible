@@ -82,15 +82,11 @@ class Redirect extends Action implements CsrfAwareActionInterface
     public function execute()
     {
         try {
-            $paramData = $this->getRequest()->getParams();
-            $this->logger->info('paramData redirect exception '.json_encode($paramData));
-            $payload = $this->getRequest()->getContent();
-            $this->logger->info('paramData redirect payload '.json_encode($payload));
-            return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
+            return $this->resultRedirectFactory->create()->setPath('checkout/onepage/success', ['_current' => true]);
         } catch (\Exception $e) {
             $this->logger->info('cancel redirect exception '.$e->getMessage());
             $this->_messageManager->addError($e->getMessage());
-            return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
+            return $this->resultRedirectFactory->create()->setPath('checkout/onepage/success', ['_current' => true]);
         }
     }
 }
