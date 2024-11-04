@@ -1,4 +1,12 @@
 <?php
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
 
 namespace PayPossible\PaymentGateway\Observer;
 
@@ -76,6 +84,12 @@ class ProcessShipmentAfter implements ObserverInterface
         $this->orderFactory = $orderFactory;
     }
 
+    /**
+     * Execute observer
+     *
+     * @param \Magento\Framework\Event\Observer $observer
+     * @return $this
+     */
     public function execute(\Magento\Framework\Event\Observer $observer)
     {
         $shipment = $observer->getEvent()->getShipment();
@@ -102,7 +116,7 @@ class ProcessShipmentAfter implements ObserverInterface
                     "description" => $item->getDescription() ?? $item->getName(),
                     "quantity" => $itemQty,
                     "price" => $item->getPrice(),
-                    "sku" =>  $item->getSku()                
+                    "sku" =>  $item->getSku()
                 ];
             }
             $request = [
@@ -150,7 +164,7 @@ class ProcessShipmentAfter implements ObserverInterface
             $this->curl->post($apiUrl, json_encode($request));
             $jsonResponse = $this->curl->getBody();
             $response = json_decode($jsonResponse, true);
-            if($getOrderData->canInvoice() && $paypossibleOrderId) {
+            if ($getOrderData->canInvoice() && $paypossibleOrderId) {
                 $transactionId = $this->createTransaction($shipment->getOrderId(), $paypossibleOrderId);
                 $invoice = $this->_invoiceService->prepareInvoice($shipment->getOrder());
                 $invoice->setRequestedCaptureCase(\Magento\Sales\Model\Order\Invoice::CAPTURE_ONLINE);

@@ -1,5 +1,12 @@
 <?php
-
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
 namespace PayPossible\PaymentGateway\Controller\Payment;
 
 use Magento\Framework\App\Action\Action;
@@ -51,7 +58,6 @@ class Cancel extends Action implements CsrfAwareActionInterface
         parent::__construct($context);
         $this->_messageManager = $messageManager;
         $this->logger = $logger;
-
     }
 
     /**

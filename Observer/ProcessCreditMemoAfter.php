@@ -1,4 +1,12 @@
 <?php
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
 
 namespace PayPossible\PaymentGateway\Observer;
 
@@ -47,6 +55,11 @@ class ProcessCreditMemoAfter implements ObserverInterface
     private $orderFactory;
 
     /**
+     * @var \Magento\Framework\Message\ManagerInterface
+     */
+    private $messageManager;
+
+    /**
      * @param \PayPossible\PaymentGateway\Logger\Logger $logger
      * @param \Magento\Framework\HTTP\Client\Curl $curl
      * @param \PayPossible\PaymentGateway\Helper\Data $helper
@@ -55,6 +68,7 @@ class ProcessCreditMemoAfter implements ObserverInterface
      * @param \Magento\Framework\DB\Transaction $transaction
      * @param \Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface $transactionBuilder
      * @param \Magento\Sales\Model\OrderFactory $orderFactory
+     * @param \Magento\Framework\Message\ManagerInterface $messageManager
      */
     public function __construct(
         \PayPossible\PaymentGateway\Logger\Logger $logger,
@@ -64,7 +78,8 @@ class ProcessCreditMemoAfter implements ObserverInterface
         \Magento\Sales\Model\Order\Email\Sender\InvoiceSender $invoiceEmailSender,
         \Magento\Framework\DB\Transaction $transaction,
         \Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface $transactionBuilder,
-        \Magento\Sales\Model\OrderFactory $orderFactory
+        \Magento\Sales\Model\OrderFactory $orderFactory,
+        \Magento\Framework\Message\ManagerInterface $messageManager
     ) {
         $this->logger = $logger;
         $this->curl = $curl;
@@ -74,8 +89,15 @@ class ProcessCreditMemoAfter implements ObserverInterface
         $this->_transaction = $transaction;
         $this->transactionBuilder = $transactionBuilder;
         $this->orderFactory = $orderFactory;
+        $this->messageManager = $messageManager;
     }
 
+    /**
+     * Execute observer
+     *
+     * @param \Magento\Framework\Event\Observer $observer
+     * @return $this
+     */
     public function execute(\Magento\Framework\Event\Observer $observer)
     {
         $creditMemo = $observer->getEvent()->getCreditmemo();
@@ -102,7 +124,7 @@ class ProcessCreditMemoAfter implements ObserverInterface
                     "description" => $item->getDescription() ?? $item->getName(),
                     "quantity" => $itemQty,
                     "price" => $item->getPrice(),
-                    "sku" =>  $item->getSku()                
+                    "sku" =>  $item->getSku()
                 ];
             }
             $request = [
@@ -149,7 +171,11 @@ class ProcessCreditMemoAfter implements ObserverInterface
             $this->curl->addHeader("Authorization", "Token ".$merchantToken);
             $this->curl->post($apiUrl, json_encode($request));
             $jsonResponse = $this->curl->getBody();
+            $this->logger->info("jsonResponse => ". $jsonResponse);
             $response = json_decode($jsonResponse, true);
+            if (isset($response['detail'])) {
+                $this->messageManager->addError(__($response['detail']));
+            }
         }
         return $this;
     }

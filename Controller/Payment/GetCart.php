@@ -1,4 +1,12 @@
 <?php
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
 namespace PayPossible\PaymentGateway\Controller\Payment;
 
 use Magento\Framework\App\Action\Action;
@@ -9,7 +17,6 @@ use Magento\ConfigurableProduct\Model\Product\Type\Configurable as ConfigurableT
 
 class GetCart extends Action
 {
-
     /**
      * @var \Magento\Checkout\Model\Session
      */

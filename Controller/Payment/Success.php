@@ -1,5 +1,12 @@
 <?php
-
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
 namespace PayPossible\PaymentGateway\Controller\Payment;
 
 use Magento\Framework\App\Action\Action;
@@ -107,7 +114,6 @@ class Success extends Action implements CsrfAwareActionInterface
      * @var \Magento\Sales\Model\OrderFactory
      */
     private $orderFactory;
-
 
     /**
      * @param Context $context

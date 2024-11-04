@@ -1,4 +1,12 @@
 <?php
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
 
 namespace PayPossible\PaymentGateway\Plugin;
 
@@ -6,15 +14,12 @@ use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Model\OrderRepository;
 use PayPossible\PaymentGateway\Model\OrderExtensionFactory;
 
-/**
- * Class OrderRepositoryPlugin
- */
-class OrderRepositoryPlugin {
-  
+class OrderRepositoryPlugin
+{
     /**
      * Order Comment field name
      */
-    const FIELD_NAME = 'paypossible_order_id';
+    public const FIELD_NAME = 'paypossible_order_id';
 
     /**
      * Order Extension Factory
@@ -28,11 +33,15 @@ class OrderRepositoryPlugin {
      *
      * @param OrderExtensionFactory $extensionFactory
      */
-    public function __construct(OrderExtensionFactory $extensionFactory) {
+    public function __construct(
+        OrderExtensionFactory $extensionFactory
+    ) {
         $this->extensionFactory = $extensionFactory;
     }
 
     /**
+     * After get function for OrderRepository
+     *
      * @param OrderRepositoryInterface $subject
      * @param OrderInterface $order
      * @return void
@@ -55,5 +64,4 @@ class OrderRepositoryPlugin {
 
         return $order;
     }
-
 }
