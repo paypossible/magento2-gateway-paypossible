@@ -1,35 +1,35 @@
-
 <?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/config.xsd">
+<!--
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
         <payment>
-            <paypossible_gateway>
-                <active>1</active>
-                <title>Check My Payment Options (Financing, Leasing)</title>
-                <merchant_id></merchant_id>
-                <merchant_token></merchant_token>
-                <test_domain>app-staging.paypossible.com</test_domain>
-                <live_domain>app.paypossible.com</live_domain>
-                <test_mode>1</test_mode>
+        	<paypossible>
+                <active>0</active>
+            	<title>Check My Payment Options (Financing, Leasing)</title>
+                <merchant_name>webkul</merchant_name>
+                <merchant_address>18th street</merchant_address>
+                <merchant_city>San Francisco</merchant_city>
+                <merchant_state>CA</merchant_state>
+                <merchant_postal_code>123456</merchant_postal_code>
+                <merchant_email>test@test.com</merchant_email>
+                <merchant_phone>1234567890</merchant_phone>
+                <payment_action>authorize</payment_action>
+                <model>PayPossible\PaymentGateway\Model\PaymentMethod</model>
+                <sandbox_mode>1</sandbox_mode>
+                <sandbox_domain>app-staging.paypossible.com</sandbox_domain>
+                <production_domain>app.paypossible.com</production_domain>
                 <payment_method_description>Check My Payment Options (Financing, Leasing)</payment_method_description>
-            </paypossible_gateway>
-        </payment>
-    </default>
-</config>
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Payment/etc/config.xsd">
-    <default>
-        <payment>
-            <paypossible_gateway>
-                <active>1</active>
-                <model>PayPossible\PaymentGateway\Model\Gateway</model>
-                <title>Check My Payment Options (Financing, Leasing)</title>
-                <merchant_id></merchant_id>
-                <merchant_token></merchant_token>
-                <test_domain>app-staging.paypossible.com</test_domain>
-                <live_domain>app.paypossible.com</live_domain>
-                <test_mode>1</test_mode>
-            </paypossible_gateway>
-        </payment>
+                <order_status>pending_payment</order_status><!-- set default order status-->
+            </paypossible>
+    	</payment>
     </default>
 </config>
