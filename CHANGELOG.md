@@ -1,0 +1,47 @@
+# Changelog
+
+## Unreleased
+
+### Security
+
+This release fixes two serious vulnerabilities. **All merchants should upgrade, then follow the steps
+under "After upgrading".**
+
+- **Merchant API token exposed at checkout.** Earlier versions included the merchant's PayPossible API
+  token in the checkout page, where any visitor could read it. The token is now used only on the
+  server.
+- **Orders could be placed without financing approval.** Earlier versions trusted the PayPossible
+  callback request without verifying it. Now each callback is checked against the PayPossible API.
+  An order is placed only if PayPossible reports it as approved, for this merchant, for this cart,
+  and for the cart's total.
+- Hardened the ship, cancel and refund requests to PayPossible. An invalid stored PayPossible order
+  id can no longer redirect them to other API endpoints.
+- The PayPossible order id is now escaped in the admin order view.
+
+### After upgrading
+
+1. **Rotate your PayPossible API token**, then enter the new token under Stores > Configuration >
+   Sales > Payment Methods > PayPossible Payment. Upgrading does not revoke a token that was
+   already exposed.
+2. Run `bin/magento setup:upgrade` and `bin/magento setup:di:compile`.
+3. **Audit existing orders**: run `bin/magento paypossible:audit-orders`. It lists orders whose
+   PayPossible order doesn't exist, was never approved, belongs to another merchant, or is for a
+   different amount or cart. Review every flagged order before shipping it. The command changes
+   nothing.
+
+### Changed
+
+- Shipping a PayPossible order creates the invoice only after PayPossible confirms the shipment.
+  Otherwise the admin sees PayPossible's reason and the order is not invoiced.
+- Cancelling a PayPossible order in the admin first cancels it at PayPossible, and the order stays
+  open if PayPossible refuses. Orders that PayPossible has no record of can still be cancelled.
+- The callback responds with JSON instead of a browser redirect.
+- Carts are sent to PayPossible with exact totals (unit prices, tax, shipping and discount to the
+  cent). Carts whose total includes amounts PayPossible can't represent, such as store credit or
+  gift cards, can no longer be financed; the reason is logged.
+- Item quantities are now sent with ship, cancel and refund requests (they were sent as 0).
+
+### Fixed
+
+- Admin order Cancel failed for every order while this module was installed.
+- Shipping could loop forever if the capture transaction couldn't be created.

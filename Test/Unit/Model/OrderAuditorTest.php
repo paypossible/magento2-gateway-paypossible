@@ -1,0 +1,217 @@
+<?php
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
+
+namespace PayPossible\PaymentGateway\Test\Unit\Model;
+
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Quote\Api\CartRepositoryInterface;
+use Magento\Quote\Model\Quote;
+use Magento\Sales\Model\Order;
+use PayPossible\PaymentGateway\Helper\Data;
+use PayPossible\PaymentGateway\Model\Api\ApiException;
+use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\OrderAuditor;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+
+class OrderAuditorTest extends TestCase
+{
+    private const PP_ORDER_ID = '1e2d3c4b-5a6f-4e7d-8c9b-0a1f2e3d4c5b';
+    private const LEAD_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
+
+    /**
+     * @var Client|MockObject
+     */
+    private $client;
+
+    /**
+     * @var array<string, array|\Throwable> API responses by PayPossible order id
+     */
+    private $apiOrders = [];
+
+    /**
+     * @var array<int, string|null> Lead id bound to each quote id; missing quotes throw NoSuchEntityException
+     */
+    private $quoteLeads = [];
+
+    /**
+     * @var OrderAuditor
+     */
+    private $auditor;
+
+    protected function setUp(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->client->method('getOrder')->willReturnCallback(function (string $id) {
+            if (!preg_match('/^[A-Za-z0-9-]{1,64}$/', $id)) {
+                // As the real client does before any request.
+                throw new \InvalidArgumentException('unsafe id');
+            }
+            $response = $this->apiOrders[$id] ?? new ApiException('HTTP 404', 404, '{}');
+            if ($response instanceof \Throwable) {
+                throw $response;
+            }
+            return $response;
+        });
+
+        $quoteRepository = $this->createMock(CartRepositoryInterface::class);
+        $quoteRepository->method('get')->willReturnCallback(function ($quoteId) {
+            if (!array_key_exists($quoteId, $this->quoteLeads)) {
+                throw new NoSuchEntityException(__('No such quote'));
+            }
+            $quote = $this->getMockBuilder(Quote::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+            $quote->setData('paypossible_lead_id', $this->quoteLeads[$quoteId]);
+            return $quote;
+        });
+
+        $helper = $this->createMock(Data::class);
+        $helper->method('getConfigValue')->willReturnMap([['merchant_id', 'merchant-1']]);
+
+        $this->auditor = new OrderAuditor($this->client, $quoteRepository, $helper);
+    }
+
+    public function testGenuineOrderIsNotFlagged(): void
+    {
+        $this->givenApiOrder(self::PP_ORDER_ID);
+        $this->quoteLeads[5] = self::LEAD_ID;
+
+        $this->assertSame([], $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID, 5)]));
+    }
+
+    /**
+     * @return array
+     */
+    public static function laterStatusProvider(): array
+    {
+        return [['shipped'], ['processing'], ['paid'], ['paid_merchant'], ['refunding'], ['refunded']];
+    }
+
+    #[DataProvider('laterStatusProvider')]
+    public function testOrderApprovedAndThenProgressedIsNotFlagged(string $status): void
+    {
+        $this->givenApiOrder(self::PP_ORDER_ID, ['status' => $status]);
+
+        $this->assertSame([], $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID)]));
+    }
+
+    public function testOrderWithoutQuoteStillChecksEverythingElse(): void
+    {
+        // Orders placed before Stage 2 have no bound lead; their quotes may also have been purged.
+        $this->givenApiOrder(self::PP_ORDER_ID);
+
+        $this->assertSame([], $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID, 99)]));
+    }
+
+    /**
+     * @return array
+     */
+    public static function problemProvider(): array
+    {
+        return [
+            'forged id unknown to PayPossible' => ['FAKE-ORDER-1', null, OrderAuditor::UNKNOWN_TO_PAYPOSSIBLE],
+            'id that could alter the API path' => ['x/../../merchants/1', null, OrderAuditor::INVALID_ID],
+            'never approved' => [self::PP_ORDER_ID, ['status' => 'sent'], OrderAuditor::NOT_APPROVED],
+            'cancelled at PayPossible' => [self::PP_ORDER_ID, ['status' => 'cancelled'], OrderAuditor::CANCELLED],
+            'another merchant' => [self::PP_ORDER_ID, ['merchant' => ['id' => 'other']], OrderAuditor::OTHER_MERCHANT],
+            'financed a different amount' => [self::PP_ORDER_ID, ['total' => '10.00'], OrderAuditor::TOTAL_MISMATCH],
+            'financed another lead' => [
+                self::PP_ORDER_ID,
+                ['lead' => ['id' => 'other-lead']],
+                OrderAuditor::LEAD_MISMATCH,
+            ],
+        ];
+    }
+
+    #[DataProvider('problemProvider')]
+    public function testSuspiciousOrderIsFlagged(string $storedId, ?array $apiOverrides, string $expectedProblem): void
+    {
+        if ($apiOverrides !== null) {
+            $this->givenApiOrder($storedId, $apiOverrides);
+        }
+        $this->quoteLeads[5] = self::LEAD_ID;
+
+        $findings = $this->auditor->audit([$this->createOrder('000000001', $storedId, 5)]);
+
+        $this->assertCount(1, $findings);
+        $this->assertSame('000000001', $findings[0]['order']);
+        $this->assertSame($storedId, $findings[0]['paypossible_order_id']);
+        $this->assertArrayHasKey($expectedProblem, $findings[0]['problems']);
+    }
+
+    public function testApiOutageIsReportedSeparatelyFromForgery(): void
+    {
+        $this->apiOrders[self::PP_ORDER_ID] = new ApiException('HTTP 503', 503, '');
+
+        $findings = $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID)]);
+
+        $this->assertSame([OrderAuditor::LOOKUP_FAILED], array_keys($findings[0]['problems']));
+    }
+
+    public function testPayPossibleIdOnSeveralOrdersFlagsEachOfThem(): void
+    {
+        $this->givenApiOrder(self::PP_ORDER_ID);
+
+        $findings = $this->auditor->audit([
+            $this->createOrder('000000001', self::PP_ORDER_ID),
+            $this->createOrder('000000002', self::PP_ORDER_ID),
+        ]);
+
+        $this->assertSame(['000000001', '000000002'], array_column($findings, 'order'));
+        foreach ($findings as $finding) {
+            $this->assertArrayHasKey(OrderAuditor::DUPLICATE_ID, $finding['problems']);
+        }
+    }
+
+    public function testEachPayPossibleOrderIsFetchedOnce(): void
+    {
+        $this->givenApiOrder(self::PP_ORDER_ID);
+        $this->client->expects($this->once())->method('getOrder');
+
+        $this->auditor->audit([
+            $this->createOrder('000000001', self::PP_ORDER_ID),
+            $this->createOrder('000000002', self::PP_ORDER_ID),
+        ]);
+    }
+
+    /**
+     * @param string $id
+     * @param array $overrides
+     * @return void
+     */
+    private function givenApiOrder(string $id, array $overrides = []): void
+    {
+        $this->apiOrders[$id] = array_merge([
+            'id' => $id,
+            'status' => 'approved',
+            'merchant' => ['id' => 'merchant-1'],
+            'lead' => ['id' => self::LEAD_ID],
+            'total' => '95.79',
+        ], $overrides);
+    }
+
+    /**
+     * @param string $incrementId
+     * @param string $payPossibleOrderId
+     * @param int|null $quoteId
+     * @return Order
+     */
+    private function createOrder(string $incrementId, string $payPossibleOrderId, ?int $quoteId = null): Order
+    {
+        $order = $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $order->setData([
+            'increment_id' => $incrementId,
+            'paypossible_order_id' => $payPossibleOrderId,
+            'base_grand_total' => '95.79',
+            'quote_id' => $quoteId,
+        ]);
+        return $order;
+    }
+}

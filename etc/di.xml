@@ -30,4 +30,18 @@
 
     <preference for="Magento\Sales\Controller\Adminhtml\Order\Cancel" type="PayPossible\PaymentGateway\Controller\Adminhtml\Order\Cancel"/>
 
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="paypossibleAuditOrders" xsi:type="object">PayPossible\PaymentGateway\Console\Command\AuditOrdersCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Every bin/magento run builds all commands: defer the auditor's dependencies until this one runs. -->
+    <type name="PayPossible\PaymentGateway\Console\Command\AuditOrdersCommand">
+        <arguments>
+            <argument name="auditor" xsi:type="object">PayPossible\PaymentGateway\Model\OrderAuditor\Proxy</argument>
+        </arguments>
+    </type>
+
 </config>

@@ -56,10 +56,19 @@ php bin/magento cache:flush
 
 ## Handling Callbacks
 
-PayPossible sends order status updates via callback. The module automatically handles the following status updates:
+PayPossible sends status updates to `paypossible/payment/success`. These callbacks aren't signed, so
+the module uses one only as a prompt: it fetches the order the callback names from the PayPossible
+API, using the merchant token. It places the Magento order only when PayPossible reports that order
+as `approved`, for this merchant, for the lead created for the cart, and for the cart's current total.
+Lead and loan updates, and repeated deliveries of the same order, are acknowledged and ignored. Every
+decision is logged to `var/log/paypossible.log`.
 
-- **Approved:** Marks the order as  Processing and sends an order confirmation email to the customer. 1 of 2
-- **Failed:** Cancels the order in Magento if the payment fails. 2 of 2
+## Auditing Orders
+
+`bin/magento paypossible:audit-orders` checks every order that has a PayPossible order id against the
+PayPossible API. It lists orders whose PayPossible order is unknown, never approved, cancelled, for
+another merchant, for a different lead or amount, or shared with another order. It exits with status
+1 when it flags anything, and it changes nothing.
 
 ## Development
 
@@ -77,7 +86,13 @@ You can fix coding issues automatically by running:
 vendor/bin/phpcbf
 ```
 
-### Testing```
+### Testing
+
+Run the unit tests with PHPUnit (PHP 8.1–8.3):
+
+```bash
+vendor/bin/phpunit
+```
 
 To test the integration, enable Test Mode in the configuration and use the PayPossible staging environment.
 
