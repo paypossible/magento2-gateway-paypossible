@@ -16,7 +16,6 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\Session\SessionManagerInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\UrlInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
@@ -97,10 +96,6 @@ class GetCartTest extends TestCase
         $helper->method('getApiUrl')->willReturn('app-staging.paypossible.com');
         $helper->method('getConfigValue')->willReturnMap([['merchant_id', 'merchant-id']]);
 
-        $session = $this->getMockBuilder(SessionManagerInterface::class)
-            ->addMethods(['setPayPossibleGuestUserEmail'])
-            ->getMockForAbstractClass();
-
         $urlBuilder = $this->createMock(UrlInterface::class);
         $urlBuilder->method('getUrl')->willReturn('https://store.example.test/paypossible/payment/x/');
 
@@ -114,7 +109,6 @@ class GetCartTest extends TestCase
             'jsonResultFactory' => $jsonResultFactory,
             'helper' => $helper,
             'checkoutSession' => $checkoutSession,
-            'session' => $session,
             'urlBuilder' => $urlBuilder,
             'logger' => $this->logger,
             'client' => $this->client,

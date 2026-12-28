@@ -41,11 +41,6 @@ class GetCart extends Action
     protected $_eventManager;
 
     /**
-     * @var \Magento\Framework\Session\SessionManagerInterface
-     */
-    protected $session;
-
-    /**
      * @var \Magento\Store\Model\StoreManagerInterface
      */
     protected $storeManager;
@@ -97,7 +92,6 @@ class GetCart extends Action
      * @param \PayPossible\PaymentGateway\Helper\Data $helper
      * @param \Magento\Sales\Model\OrderFactory $orderFactory
      * @param \Magento\Checkout\Model\Session $checkoutSession
-     * @param \Magento\Framework\Session\SessionManagerInterface $session
      * @param \Magento\Framework\Json\Helper\Data $jsonHelper
      * @param \Magento\Framework\Event\Manager $eventManager
      * @param \Magento\Framework\UrlInterface $urlBuilder
@@ -113,7 +107,6 @@ class GetCart extends Action
         \PayPossible\PaymentGateway\Helper\Data $helper,
         \Magento\Sales\Model\OrderFactory $orderFactory,
         \Magento\Checkout\Model\Session $checkoutSession,
-        \Magento\Framework\Session\SessionManagerInterface $session,
         \Magento\Framework\Json\Helper\Data $jsonHelper,
         \Magento\Framework\Event\Manager $eventManager,
         \Magento\Framework\UrlInterface $urlBuilder,
@@ -124,7 +117,6 @@ class GetCart extends Action
     ) {
         $this->_jsonResultFactory = $jsonResultFactory;
         $this->checkoutSession = $checkoutSession;
-        $this->session = $session;
         $this->storeManager = $storeManager;
         $this->orderFactory = $orderFactory;
         $this->helper = $helper;
@@ -150,10 +142,6 @@ class GetCart extends Action
         $params = $this->getRequest()->getParams();
         $quote = $this->checkoutSession->getQuote();
         $email = $this->getValidEmail($params['email'] ?? '');
-        if ($email !== null) {
-            // Still read by the success callback until it is rewritten to use the quote's email.
-            $this->session->setPayPossibleGuestUserEmail($email);
-        }
 
         try {
             $lead = $this->startApplication($quote, $email);

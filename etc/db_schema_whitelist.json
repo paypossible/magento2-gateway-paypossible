@@ -10,6 +10,9 @@
     "sales_order": {
         "column": {
             "paypossible_order_id": true
+        },
+        "index": {
+            "SALES_ORDER_PAYPOSSIBLE_ORDER_ID": true
         }
     }
 }
