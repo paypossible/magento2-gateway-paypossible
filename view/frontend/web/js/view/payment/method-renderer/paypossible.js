@@ -25,8 +25,6 @@ define(
     ) {
         'use strict';
         var paypossibleConfig = window.checkoutConfig.payment.paypossible;
-        console.log("paypossibleConfig");
-        console.log(paypossibleConfig);
         var sections = ['cart'];
         customerData.invalidate(sections);
         customerData.reload(sections, true);
@@ -96,11 +94,9 @@ define(
                 deferred.promise().then(
                     function (data) {
                         window.location.href = data.app_url;
-                        console.log(data);
                     },
                     function (error) {
                         $('body').trigger('processStop');
-                        console.log(error);
                         that.messageContainer.addErrorMessage({message: $t("something went wrong")});
                     }
                 );

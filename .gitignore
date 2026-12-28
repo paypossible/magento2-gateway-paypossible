@@ -4,3 +4,5 @@ auth.json
 docs/_build/
 .idea/
 report.json
+.phpunit.result.cache
+.phpunit.cache/
