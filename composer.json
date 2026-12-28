@@ -33,7 +33,10 @@
         ],
         "psr-4": {
             "PayPossible\\PaymentGateway\\": ""
-        }
+        },
+        "exclude-from-classmap": [
+            "/Test/"
+        ]
     },
     "extra": {
         "map": [
