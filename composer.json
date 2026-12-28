@@ -4,9 +4,9 @@
     "type": "magento2-module",
     "license": "proprietary",
     "require": {
-        "php": "~7.0.13||~7.1.0||~7.2.0||~7.3.0||~7.4.0||~8.0.0||~8.1.0||~8.2.0||~8.3.0",
-        "magento/framework": "^102.0||^103.0||^104.0",
-        "magento/module-payment": "^100.0||^101.0"
+        "php": "~8.2.0||~8.3.0||~8.4.0||~8.5.0",
+        "magento/framework": "^103.0.7",
+        "magento/module-payment": "^100.4.7"
     },
     "repositories": [
         {
@@ -31,12 +31,15 @@
         ]
     },
     "require-dev": {
-        "magento/magento-coding-standard": "^34.0",
+        "magento/magento-coding-standard": "^42",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
         "magento/php-compatibility-fork": "^0.1.0",
         "phpunit/phpunit": "^10.5"
     },
     "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true,
             "magento/composer-dependency-version-audit-plugin": true
