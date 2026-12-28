@@ -16,7 +16,7 @@ use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use PayPossible\PaymentGateway\Controller\Payment\Success;
-use PayPossible\PaymentGateway\Logger\Logger;
+use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\CallbackProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -35,7 +35,7 @@ class SuccessTest extends TestCase
     private $processor;
 
     /**
-     * @var Logger|MockObject
+     * @var LoggerInterface|MockObject
      */
     private $logger;
 
@@ -77,7 +77,7 @@ class SuccessTest extends TestCase
         $jsonResultFactory->method('create')->willReturn($this->jsonResult);
 
         $this->processor = $this->createMock(CallbackProcessor::class);
-        $this->logger = $this->createMock(Logger::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
 
         $this->controller = $objectManager->getObject(Success::class, [
             'context' => $objectManager->getObject(Context::class, ['request' => $this->request]),

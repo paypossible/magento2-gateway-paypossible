@@ -26,7 +26,7 @@ class ProcessCreditMemoAfter implements ObserverInterface
     private const ACCEPTED_STATUSES = ['refunding', 'refunded'];
 
     /**
-     * @var \PayPossible\PaymentGateway\Logger\Logger
+     * @var \Psr\Log\LoggerInterface
      */
     protected $logger;
 
@@ -51,14 +51,14 @@ class ProcessCreditMemoAfter implements ObserverInterface
     private $messageManager;
 
     /**
-     * @param \PayPossible\PaymentGateway\Logger\Logger $logger
+     * @param \Psr\Log\LoggerInterface $logger
      * @param Client $client
      * @param OrderPayloadBuilder $payloadBuilder
      * @param \Magento\Sales\Model\OrderFactory $orderFactory
      * @param \Magento\Framework\Message\ManagerInterface $messageManager
      */
     public function __construct(
-        \PayPossible\PaymentGateway\Logger\Logger $logger,
+        \Psr\Log\LoggerInterface $logger,
         Client $client,
         OrderPayloadBuilder $payloadBuilder,
         \Magento\Sales\Model\OrderFactory $orderFactory,

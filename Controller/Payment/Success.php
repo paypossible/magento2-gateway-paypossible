@@ -15,7 +15,7 @@ use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\App\Request\InvalidRequestException;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
-use PayPossible\PaymentGateway\Logger\Logger;
+use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\CallbackProcessor;
 
 /**
@@ -43,7 +43,7 @@ class Success extends Action implements CsrfAwareActionInterface
     private $callbackProcessor;
 
     /**
-     * @var Logger
+     * @var LoggerInterface
      */
     private $logger;
 
@@ -51,13 +51,13 @@ class Success extends Action implements CsrfAwareActionInterface
      * @param Context $context
      * @param JsonFactory $jsonResultFactory
      * @param CallbackProcessor $callbackProcessor
-     * @param Logger $logger
+     * @param LoggerInterface $logger
      */
     public function __construct(
         Context $context,
         JsonFactory $jsonResultFactory,
         CallbackProcessor $callbackProcessor,
-        Logger $logger
+        LoggerInterface $logger
     ) {
         $this->jsonResultFactory = $jsonResultFactory;
         $this->callbackProcessor = $callbackProcessor;

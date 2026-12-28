@@ -23,7 +23,7 @@ use Magento\Sales\Api\Data\OrderSearchResultInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use PayPossible\PaymentGateway\Helper\Data;
-use PayPossible\PaymentGateway\Logger\Logger;
+use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\CallbackProcessor;
@@ -113,7 +113,7 @@ class CallbackProcessorTest extends TestCase
             $this->quoteManagement,
             $this->lockManager,
             $helper,
-            $this->createMock(Logger::class)
+            $this->createMock(LoggerInterface::class)
         );
     }
 

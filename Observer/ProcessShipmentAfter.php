@@ -27,7 +27,7 @@ class ProcessShipmentAfter implements ObserverInterface
     private const SHIPPED = 'shipped';
 
     /**
-     * @var \PayPossible\PaymentGateway\Logger\Logger
+     * @var \Psr\Log\LoggerInterface
      */
     protected $logger;
 
@@ -72,7 +72,7 @@ class ProcessShipmentAfter implements ObserverInterface
     private $messageManager;
 
     /**
-     * @param \PayPossible\PaymentGateway\Logger\Logger $logger
+     * @param \Psr\Log\LoggerInterface $logger
      * @param Client $client
      * @param OrderPayloadBuilder $payloadBuilder
      * @param \Magento\Sales\Model\Service\InvoiceService $invoiceService
@@ -83,7 +83,7 @@ class ProcessShipmentAfter implements ObserverInterface
      * @param \Magento\Framework\Message\ManagerInterface $messageManager
      */
     public function __construct(
-        \PayPossible\PaymentGateway\Logger\Logger $logger,
+        \Psr\Log\LoggerInterface $logger,
         Client $client,
         OrderPayloadBuilder $payloadBuilder,
         \Magento\Sales\Model\Service\InvoiceService $invoiceService,

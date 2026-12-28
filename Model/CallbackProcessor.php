@@ -18,7 +18,7 @@ use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\QuoteManagement;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use PayPossible\PaymentGateway\Helper\Data;
-use PayPossible\PaymentGateway\Logger\Logger;
+use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 
@@ -77,7 +77,7 @@ class CallbackProcessor
     private $helper;
 
     /**
-     * @var Logger
+     * @var LoggerInterface
      */
     private $logger;
 
@@ -89,7 +89,7 @@ class CallbackProcessor
      * @param QuoteManagement $quoteManagement
      * @param LockManagerInterface $lockManager
      * @param Data $helper
-     * @param Logger $logger
+     * @param LoggerInterface $logger
      */
     public function __construct(
         Client $client,
@@ -99,7 +99,7 @@ class CallbackProcessor
         QuoteManagement $quoteManagement,
         LockManagerInterface $lockManager,
         Data $helper,
-        Logger $logger
+        LoggerInterface $logger
     ) {
         $this->client = $client;
         $this->quoteRepository = $quoteRepository;
