@@ -12,8 +12,8 @@
 
 ## Requirements
 
-- PHP 7.4+ or 8.1+
-- Magento 2.4+
+- Magento Open Source / Adobe Commerce 2.4.7, 2.4.8 or 2.4.9
+- PHP 8.2–8.5, as supported by your Magento version
 - PayPossible API credentials (merchant ID, merchant token)
 
 ## Installation
@@ -88,11 +88,14 @@ vendor/bin/phpcbf
 
 ### Testing
 
-Run the unit tests with PHPUnit (PHP 8.1–8.3):
+Run the unit tests with PHPUnit:
 
 ```bash
+composer install
 vendor/bin/phpunit
 ```
+
+The committed `composer.lock` is resolved for PHP 8.2 (`config.platform`) against Magento 2.4.8 libraries, so it installs on PHP 8.2–8.4. On PHP 8.5, run `composer update` instead of `composer install`, which resolves Magento 2.4.9 libraries. Don't commit that lock.
 
 To test the integration, enable Test Mode in the configuration and use the PayPossible staging environment.
 
