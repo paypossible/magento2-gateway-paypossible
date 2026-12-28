@@ -61,4 +61,15 @@ class ApiException extends \RuntimeException
     {
         return $this->responseBody;
     }
+
+    /**
+     * Get the API's human-readable error ("detail"), when the body has one.
+     *
+     * @return string|null
+     */
+    public function getDetail(): ?string
+    {
+        $decoded = json_decode($this->responseBody, true);
+        return is_array($decoded) && is_string($decoded['detail'] ?? null) ? $decoded['detail'] : null;
+    }
 }

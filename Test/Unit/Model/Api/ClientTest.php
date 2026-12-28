@@ -139,6 +139,38 @@ class ClientTest extends TestCase
         $this->assertSame('application/json', $this->headers['Content-Type']);
     }
 
+    /**
+     * @return array
+     */
+    public static function orderActionProvider(): array
+    {
+        return [
+            'ship' => ['shipOrder', 'ship'],
+            'cancel' => ['cancelOrder', 'cancel'],
+            'refund' => ['refundOrder', 'refund'],
+        ];
+    }
+
+    #[DataProvider('orderActionProvider')]
+    public function testOrderActionPostsToOrderWithMerchantToken(string $method, string $action): void
+    {
+        $this->givenResponse(202, ['id' => self::ORDER_ID]);
+        $this->curl->expects($this->once())->method('post')
+            ->with("https://app-staging.paypossible.com/api/v1/orders/" . self::ORDER_ID . "/$action/", '{"a":1}');
+
+        $this->assertSame(['id' => self::ORDER_ID], $this->client->$method(self::ORDER_ID, ['a' => 1]));
+        $this->assertSame('Token secret-merchant-token', $this->headers['Authorization']);
+    }
+
+    #[DataProvider('orderActionProvider')]
+    public function testOrderActionRejectsUnsafeIdWithoutCallingApi(string $method): void
+    {
+        $this->curl->expects($this->never())->method('post');
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->client->$method('FAKE/../../merchants/1', []);
+    }
+
     public function testCreateCartPostsJsonWithoutMerchantToken(): void
     {
         $this->givenResponse(201, ['url' => 'https://app-staging.paypossible.com/api/v1/carts/1/']);

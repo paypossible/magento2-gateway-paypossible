@@ -84,6 +84,63 @@ class Client
     }
 
     /**
+     * Tell PayPossible the order has shipped.
+     *
+     * @param string $orderId
+     * @param array $body
+     * @return array The order after the action
+     * @throws \InvalidArgumentException When the id could alter the request path
+     * @throws ApiException
+     */
+    public function shipOrder(string $orderId, array $body): array
+    {
+        return $this->postOrderAction($orderId, 'ship', $body);
+    }
+
+    /**
+     * Ask PayPossible to cancel the order.
+     *
+     * @param string $orderId
+     * @param array $body
+     * @return array The order after the action
+     * @throws \InvalidArgumentException When the id could alter the request path
+     * @throws ApiException
+     */
+    public function cancelOrder(string $orderId, array $body): array
+    {
+        return $this->postOrderAction($orderId, 'cancel', $body);
+    }
+
+    /**
+     * Ask PayPossible to refund the order. PayPossible refunds the order's full total.
+     *
+     * @param string $orderId
+     * @param array $body
+     * @return array The order after the action
+     * @throws \InvalidArgumentException When the id could alter the request path
+     * @throws ApiException
+     */
+    public function refundOrder(string $orderId, array $body): array
+    {
+        return $this->postOrderAction($orderId, 'refund', $body);
+    }
+
+    /**
+     * POST an action on an order.
+     *
+     * @param string $orderId
+     * @param string $action
+     * @param array $body
+     * @return array
+     * @throws \InvalidArgumentException
+     * @throws ApiException
+     */
+    private function postOrderAction(string $orderId, string $action, array $body): array
+    {
+        return $this->request('POST', 'orders/' . $this->assertSafeId($orderId) . '/' . $action . '/', $body);
+    }
+
+    /**
      * Reject ids that aren't plain tokens before they reach a URL path.
      *
      * @param string $id

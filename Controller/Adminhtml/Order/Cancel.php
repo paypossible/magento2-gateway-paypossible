@@ -10,7 +10,6 @@
 namespace PayPossible\PaymentGateway\Controller\Adminhtml\Order;
 
 use Magento\Backend\App\Action;
-use Magento\Backend\Model\View\Result\Page;
 use Magento\Framework\App\Response\Http\FileFactory;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\RawFactory;
@@ -18,24 +17,32 @@ use Magento\Framework\Registry;
 use Magento\Framework\Translate\InlineInterface;
 use Magento\Framework\View\Result\LayoutFactory;
 use Magento\Framework\View\Result\PageFactory;
-use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderManagementInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
-use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Exception\InputException;
+use PayPossible\PaymentGateway\Model\Api\ApiException;
+use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 use Psr\Log\LoggerInterface;
 
+/**
+ * Replaces the admin order Cancel action: PayPossible orders are cancelled at PayPossible first.
+ */
 class Cancel extends \Magento\Sales\Controller\Adminhtml\Order
 {
     /**
-     * @var \Magento\Framework\HTTP\Client\Curl
+     * Statuses PayPossible reports once it has accepted a cancellation.
      */
-    protected $curl;
+    private const ACCEPTED_STATUSES = ['cancelling', 'cancelled'];
 
     /**
-     * @var \PayPossible\PaymentGateway\Helper\Data
+     * @var Client
      */
-    protected $helper;
+    private $client;
+
+    /**
+     * @var OrderPayloadBuilder
+     */
+    private $payloadBuilder;
 
     /**
      * @param Action\Context $context
@@ -49,8 +56,8 @@ class Cancel extends \Magento\Sales\Controller\Adminhtml\Order
      * @param OrderManagementInterface $orderManagement
      * @param OrderRepositoryInterface $orderRepository
      * @param LoggerInterface $logger
-     * @param \Magento\Framework\HTTP\Client\Curl $curl
-     * @param \PayPossible\PaymentGateway\Helper\Data $helper
+     * @param Client $client
+     * @param OrderPayloadBuilder $payloadBuilder
      */
     public function __construct(
         \Magento\Backend\App\Action\Context $context,
@@ -64,11 +71,11 @@ class Cancel extends \Magento\Sales\Controller\Adminhtml\Order
         OrderManagementInterface $orderManagement,
         OrderRepositoryInterface $orderRepository,
         LoggerInterface $logger,
-        \Magento\Framework\HTTP\Client\Curl $curl,
-        \PayPossible\PaymentGateway\Helper\Data $helper
+        Client $client,
+        OrderPayloadBuilder $payloadBuilder
     ) {
-        $this->curl = $curl;
-        $this->helper = $helper;
+        $this->client = $client;
+        $this->payloadBuilder = $payloadBuilder;
         parent::__construct(
             $context,
             $coreRegistry,
@@ -96,92 +103,84 @@ class Cancel extends \Magento\Sales\Controller\Adminhtml\Order
             $this->messageManager->addErrorMessage(__('You have not canceled the item.'));
             return $resultRedirect->setPath('sales/*/');
         }
+        // Once only: _initOrder() registers the order, and registering it twice throws.
         $order = $this->_initOrder();
-        $paypossibleOrderId = $order->getPaypossibleOrderId();
-        if ($paypossibleOrderId) {
-            $email = $order->getBillingAddress()->getEmail();
-            $merchantToken = $this->helper->getConfigValue('merchant_token');
-            $merchantId = $this->helper->getConfigValue('merchant_id');
-            $merchantName = $this->helper->getConfigValue('merchant_name');
-            $merchantAddress = $this->helper->getConfigValue('merchant_address');
-            $merchantCity = $this->helper->getConfigValue('merchant_city');
-            $merchantState = $this->helper->getConfigValue('merchant_state');
-            $merchantEmail = $this->helper->getConfigValue('merchant_email');
-            $merchantPhone = $this->helper->getConfigValue('merchant_phone');
-            $merchantPostalCode = $this->helper->getConfigValue('merchant_postal_code');
-            $lineItems = [];
-            foreach ($order->getAllVisibleItems() as $item) {
-                $itemQty = (int) $item->getQty();
-                $lineItems[] = [
-                    "description" => $item->getDescription() ?? $item->getName(),
-                    "quantity" => $itemQty,
-                    "price" => $item->getPrice(),
-                    "sku" =>  $item->getSku()
-                ];
-            }
-            $request = [
-                'user' => [
-                    'first_name' => $order->getCustomerFirstname(),
-                    'last_name' => $order->getCustomerLastname(),
-                    'email' => $email
-                ],
-                'merchant' => [
-                    "name" => $merchantName,
-                    'code' => $merchantId,
-                    'address' => [
-                        'street1' => $merchantAddress,
-                        'city' => $merchantCity,
-                        'state' => $merchantState,
-                        'zip' => $merchantPostalCode,
-                    ],
-                    "email" => [
-                        "email" => $merchantEmail
-                    ],
-                    "phone" => [
-                        "number" => $merchantPhone,
-                        "primary" => true,
-                    ]
-                ],
-                'lead' => [
-                    "amount" => $order->getGrandTotal(),
-                    "status" => 'initial',
-                ],
-                'items' => $lineItems,
-            ];
-            $getUrl = $this->helper->getApiUrl();
-            $apiUrl = "https://$getUrl/api/v1/orders/$paypossibleOrderId/cancel/";
-            $this->curl->setOption(CURLOPT_RETURNTRANSFER, true);
-            $this->curl->setOption(CURLOPT_ENCODING, '');
-            $this->curl->setOption(CURLOPT_MAXREDIRS, '10');
-            $this->curl->setOption(CURLOPT_TIMEOUT, 0);
-            $this->curl->setOption(CURLOPT_FOLLOWLOCATION, true);
-            $this->curl->setOption(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
-            $this->curl->setOption(CURLOPT_CUSTOMREQUEST, 'POST');
-            $this->curl->setOption(CURLOPT_POST, true);
-            $this->curl->addHeader("Content-Type", "application/json");
-            $this->curl->addHeader("accept", "application/json");
-            $this->curl->addHeader("Authorization", "Token ".$merchantToken);
-            $this->curl->post($apiUrl, json_encode($request));
-            $jsonResponse = $this->curl->getBody();
-            $this->logger->info("jsonResponse => ". $jsonResponse);
-            $response = json_decode($jsonResponse, true);
-            if (isset($response['detail'])) {
-                $this->messageManager->addError(__($response['detail']));
-                return $resultRedirect->setPath('sales/order/view', ['order_id' => $order->getId()]);
-            }
+        if (!$order) {
+            return $resultRedirect->setPath('sales/*/');
         }
-        if ($order) {
-            try {
-                $this->orderManagement->cancel($order->getEntityId());
-                $this->messageManager->addSuccessMessage(__('You canceled the order.'));
-            } catch (\Magento\Framework\Exception\LocalizedException $e) {
-                $this->messageManager->addErrorMessage($e->getMessage());
-            } catch (\Exception $e) {
-                $this->messageManager->addErrorMessage(__('You have not canceled the item.'));
-                $this->_objectManager->get(\Psr\Log\LoggerInterface::class)->critical($e);
-            }
+
+        $paypossibleOrderId = (string) $order->getPaypossibleOrderId();
+        if ($paypossibleOrderId !== '' && !$this->cancelAtPayPossible($order, $paypossibleOrderId)) {
             return $resultRedirect->setPath('sales/order/view', ['order_id' => $order->getId()]);
         }
-        return $resultRedirect->setPath('sales/*/');
+
+        try {
+            $this->orderManagement->cancel($order->getEntityId());
+            $this->messageManager->addSuccessMessage(__('You canceled the order.'));
+        } catch (\Magento\Framework\Exception\LocalizedException $e) {
+            $this->messageManager->addErrorMessage($e->getMessage());
+        } catch (\Exception $e) {
+            $this->messageManager->addErrorMessage(__('You have not canceled the item.'));
+            $this->logger->critical($e);
+        }
+        return $resultRedirect->setPath('sales/order/view', ['order_id' => $order->getId()]);
+    }
+
+    /**
+     * Cancel the order at PayPossible.
+     *
+     * @param \Magento\Sales\Model\Order $order
+     * @param string $paypossibleOrderId
+     * @return bool Whether the order may be cancelled in Magento
+     */
+    private function cancelAtPayPossible($order, string $paypossibleOrderId): bool
+    {
+        try {
+            $response = $this->client->cancelOrder($paypossibleOrderId, $this->payloadBuilder->build($order));
+        } catch (\InvalidArgumentException $e) {
+            // Nothing PayPossible could hold, e.g. an id stored by a forged callback: don't trap the order open.
+            return $this->allowLocalCancel(__(
+                'The stored PayPossible order id is not valid, so the order was cancelled in Magento only.'
+            ));
+        } catch (ApiException $e) {
+            if ($e->getHttpStatus() === 404) {
+                return $this->allowLocalCancel(__(
+                    'PayPossible has no order %1, so the order was cancelled in Magento only.',
+                    $paypossibleOrderId
+                ));
+            }
+            $this->logger->error(sprintf(
+                'PayPossible order %s cancel failed: %s %s',
+                $paypossibleOrderId,
+                $e->getMessage(),
+                $e->getResponseBody()
+            ));
+            $this->messageManager->addErrorMessage(__(
+                'PayPossible did not cancel the order, so it was not cancelled: %1',
+                $e->getDetail() ?? $e->getMessage()
+            ));
+            return false;
+        }
+
+        if (!in_array($response['status'] ?? null, self::ACCEPTED_STATUSES, true)) {
+            $this->messageManager->addErrorMessage(__(
+                'PayPossible reports the order as "%1", so it was not cancelled.',
+                $response['status'] ?? ''
+            ));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Warn that PayPossible had nothing to cancel, and let the Magento cancel go ahead.
+     *
+     * @param \Magento\Framework\Phrase $warning
+     * @return bool Always true
+     */
+    private function allowLocalCancel($warning): bool
+    {
+        $this->messageManager->addWarningMessage($warning);
+        return true;
     }
 }

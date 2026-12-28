@@ -119,7 +119,7 @@ $allowedAddressHtmlTags = ['b', 'br', 'em', 'i', 'li', 'ol', 'p', 'strong', 'sub
                 <?php if ($order->getData('paypossible_order_id')): ?>
                     <tr>
                         <th><?= $escaper->escapeHtml(__('Paypossible Order Id')) ?></th>
-                        <td><?= /* @noEscape */ $order->getData('paypossible_order_id'); ?></td>
+                        <td><?= $escaper->escapeHtml($order->getData('paypossible_order_id')); ?></td>
                     </tr>
                 <?php endif; ?>
                 <?php if ($globalCurrencyCode !== $baseCurrencyCode): ?>
