@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-28
 
 ### Security
 
@@ -45,3 +45,7 @@ under "After upgrading".**
 
 - Admin order Cancel failed for every order while this module was installed.
 - Shipping could loop forever if the capture transaction couldn't be created.
+
+## 1.0.0 - 2025-09-11
+
+Initial release.
