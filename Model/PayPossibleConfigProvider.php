@@ -118,14 +118,14 @@ class PayPossibleConfigProvider implements ConfigProviderInterface
         /**
          * $config array to pass config data to payment renderer component.
          *
+         * This is serialized into window.checkoutConfig for every checkout visitor, so it
+         * must never contain merchant credentials. API calls are made server-side only.
+         *
          * @var array
          */
         $config = [
             'payment' => [
                 \PayPossible\PaymentGateway\Model\PaymentMethod::METHOD_CODE => [
-                    'merchant_token' => $this->_helper->getConfigValue('merchant_token'),
-                    'merchant_id' => $this->_helper->getConfigValue('merchant_id'),
-                    'payment_action' => $this->_helper->getApiUrl(),
                     'method' => $this->_methodCode,
                     "get_cart_url" => $this->_urlBuilder->getUrl("paypossible/payment/getCart")
                 ],

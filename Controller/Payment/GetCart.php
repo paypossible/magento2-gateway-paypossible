@@ -18,6 +18,11 @@ use Magento\ConfigurableProduct\Model\Product\Type\Configurable as ConfigurableT
 class GetCart extends Action
 {
     /**
+     * Shown to the shopper when the application can't be started. API details are logged, not returned.
+     */
+    public const ERROR_MESSAGE = 'Unable to start the PayPossible application. Please try again.';
+
+    /**
      * @var \Magento\Checkout\Model\Session
      */
     protected $checkoutSession;
@@ -73,6 +78,11 @@ class GetCart extends Action
     protected $_urlBuilder;
 
     /**
+     * @var \PayPossible\PaymentGateway\Logger\Logger
+     */
+    protected $logger;
+
+    /**
      * @param Context $context
      * @param \Magento\Framework\Controller\Result\JsonFactory $jsonResultFactory
      * @param \Magento\Store\Model\StoreManagerInterface $storeManager
@@ -85,6 +95,7 @@ class GetCart extends Action
      * @param \Magento\Framework\Event\Manager $eventManager
      * @param \Magento\Framework\HTTP\Client\Curl $curl
      * @param \Magento\Framework\UrlInterface $urlBuilder
+     * @param \PayPossible\PaymentGateway\Logger\Logger $logger
      */
     public function __construct(
         Context $context,
@@ -98,7 +109,8 @@ class GetCart extends Action
         \Magento\Framework\Json\Helper\Data $jsonHelper,
         \Magento\Framework\Event\Manager $eventManager,
         \Magento\Framework\HTTP\Client\Curl $curl,
-        \Magento\Framework\UrlInterface $urlBuilder
+        \Magento\Framework\UrlInterface $urlBuilder,
+        \PayPossible\PaymentGateway\Logger\Logger $logger
     ) {
         $this->_jsonResultFactory = $jsonResultFactory;
         $this->checkoutSession = $checkoutSession;
@@ -111,6 +123,7 @@ class GetCart extends Action
         $this->_eventManager = $eventManager;
         $this->curl = $curl;
         $this->_urlBuilder = $urlBuilder;
+        $this->logger = $logger;
         parent::__construct($context);
     }
 
@@ -175,53 +188,67 @@ class GetCart extends Action
         $this->curl->post($apiUrl, json_encode($request));
         $jsonResponse = $this->curl->getBody();
         $response = json_decode($jsonResponse, true);
-        if ($response['url']) {
-            $apiUrl = "https://$getUrl/api/v1/leads/";
-            $this->curl->setOption(CURLOPT_RETURNTRANSFER, true);
-            $this->curl->setOption(CURLOPT_ENCODING, '');
-            $this->curl->setOption(CURLOPT_MAXREDIRS, '10');
-            $this->curl->setOption(CURLOPT_TIMEOUT, 0);
-            $this->curl->setOption(CURLOPT_FOLLOWLOCATION, true);
-            $this->curl->setOption(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
-            $this->curl->setOption(CURLOPT_CUSTOMREQUEST, 'POST');
-            $this->curl->setOption(CURLOPT_POST, true);
-            $this->curl->addHeader("Content-Type", "application/json");
-            $this->curl->addHeader("accept", "application/json");
-            $this->curl->addHeader("Authorization", "Token ".$merchantToken);
-            $request = [
-                'cart' => [
-                    "url" => $response['url']
-                ],
-                'merchant' => [
-                    'url' => "https://$getUrl/api/v1/merchants/".$merchantId.'/'
-                ],
-                'reference_id' => $quote->getId(),
-                "agree" => true,
-                "purpose" => "large_purchases",
-                'personal' => [
-                    'first_name' => $quote->getCustomerFirstname(),
-                    'last_name' => $quote->getCustomerLastname(),
-                    'email' => $params['email'],
-                    'phone' => $customerAddress->getTelephone(),
-                ],
-                'address' => [
-                    'street1' => $customerAddress->getStreet()[0],
-                    'street2' => $customerAddress->getStreet()[1] ?? $customerAddress->getStreet()[0],
-                    'city' => $customerAddress->getCity(),
-                    'state' => $customerAddress->getRegionCode(),
-                    'zip' => $customerAddress->getPostcode(),
-                ],
-                'ip_address' => $quote->getRemoteIp(),
-                'channel' => 'magento2',
-                'callback_url' => $this->_urlBuilder->getUrl("paypossible/payment/success", ['_secure' => true]),
-                'cancel_url' => $this->_urlBuilder->getUrl("paypossible/payment/cancel", ['_secure' => true]),
-                'redirect_url' => $this->_urlBuilder->getUrl("paypossible/payment/redirect", ['_secure' => true])
-            ];
-            $this->curl->post($apiUrl, json_encode($request));
-            $jsonResponse = $this->curl->getBody();
-            $response = json_decode($jsonResponse, true);
+        if (!is_array($response) || empty($response['url'])) {
+            $this->logger->error(
+                sprintf('PayPossible cart creation failed (HTTP %s): %s', $this->curl->getStatus(), $jsonResponse)
+            );
+            return $resultJson->setData(['error' => self::ERROR_MESSAGE]);
         }
-        return $resultJson->setData($response);
+
+        $apiUrl = "https://$getUrl/api/v1/leads/";
+        $this->curl->setOption(CURLOPT_RETURNTRANSFER, true);
+        $this->curl->setOption(CURLOPT_ENCODING, '');
+        $this->curl->setOption(CURLOPT_MAXREDIRS, '10');
+        $this->curl->setOption(CURLOPT_TIMEOUT, 0);
+        $this->curl->setOption(CURLOPT_FOLLOWLOCATION, true);
+        $this->curl->setOption(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+        $this->curl->setOption(CURLOPT_CUSTOMREQUEST, 'POST');
+        $this->curl->setOption(CURLOPT_POST, true);
+        $this->curl->addHeader("Content-Type", "application/json");
+        $this->curl->addHeader("accept", "application/json");
+        $this->curl->addHeader("Authorization", "Token ".$merchantToken);
+        $request = [
+            'cart' => [
+                "url" => $response['url']
+            ],
+            'merchant' => [
+                'url' => "https://$getUrl/api/v1/merchants/".$merchantId.'/'
+            ],
+            'reference_id' => $quote->getId(),
+            "agree" => true,
+            "purpose" => "large_purchases",
+            'personal' => [
+                'first_name' => $quote->getCustomerFirstname(),
+                'last_name' => $quote->getCustomerLastname(),
+                'email' => $params['email'],
+                'phone' => $customerAddress->getTelephone(),
+            ],
+            'address' => [
+                'street1' => $customerAddress->getStreet()[0],
+                'street2' => $customerAddress->getStreet()[1] ?? $customerAddress->getStreet()[0],
+                'city' => $customerAddress->getCity(),
+                'state' => $customerAddress->getRegionCode(),
+                'zip' => $customerAddress->getPostcode(),
+            ],
+            'ip_address' => $quote->getRemoteIp(),
+            'channel' => 'magento2',
+            'callback_url' => $this->_urlBuilder->getUrl("paypossible/payment/success", ['_secure' => true]),
+            'cancel_url' => $this->_urlBuilder->getUrl("paypossible/payment/cancel", ['_secure' => true]),
+            'redirect_url' => $this->_urlBuilder->getUrl("paypossible/payment/redirect", ['_secure' => true])
+        ];
+        $this->curl->post($apiUrl, json_encode($request));
+        $jsonResponse = $this->curl->getBody();
+        $response = json_decode($jsonResponse, true);
+        if (!is_array($response) || empty($response['id']) || empty($response['app_url'])) {
+            $this->logger->error(
+                sprintf('PayPossible lead creation failed (HTTP %s): %s', $this->curl->getStatus(), $jsonResponse)
+            );
+            return $resultJson->setData(['error' => self::ERROR_MESSAGE]);
+        }
+
+        // The lead response carries applicant PII, the callback URL and a login token: return only
+        // what the checkout script needs to redirect the shopper.
+        return $resultJson->setData(['id' => $response['id'], 'app_url' => $response['app_url']]);
     }
 
     /**
