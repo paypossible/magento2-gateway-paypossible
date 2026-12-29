@@ -208,7 +208,10 @@ class ProcessShipmentAfter implements ObserverInterface
     {
         $this->createTransaction($shipment->getOrderId(), $paypossibleOrderId);
         $invoice = $this->_invoiceService->prepareInvoice($shipment->getOrder());
-        $invoice->setRequestedCaptureCase(\Magento\Sales\Model\Order\Invoice::CAPTURE_ONLINE);
+        // The money moves when PayPossible processes the ship call above, not through a Magento capture, so record
+        // the invoice as captured offline. (CAPTURE_ONLINE also ends up paid today, but only because the method
+        // isn't a gateway; offline stays correct if it becomes one.)
+        $invoice->setRequestedCaptureCase(\Magento\Sales\Model\Order\Invoice::CAPTURE_OFFLINE);
         $invoice->register();
         $invoice->save();
         $invoice->getOrder()->setIsInProcess(true);

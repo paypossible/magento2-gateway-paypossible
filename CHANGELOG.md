@@ -19,6 +19,9 @@
 - Logging uses a DI virtual type of Magento's logger, injected as `Psr\Log\LoggerInterface`. The log
   file (`var/log/paypossible.log`) and its format are unchanged. The `PayPossible\PaymentGateway\Logger\Logger`
   and `PayPossible\PaymentGateway\Logger\Handler` classes have been removed.
+- Shipment invoices are now requested as offline captures. Behaviour is unchanged: Magento already
+  paid them offline, because the payment method doesn't capture online. Making it explicit keeps
+  invoices paid if the method later becomes a gateway.
 
 ## 1.1.0 - 2026-12-28
 
