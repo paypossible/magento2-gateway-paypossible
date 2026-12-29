@@ -16,7 +16,6 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\UrlInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
@@ -28,10 +27,13 @@ use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\CartBuilder;
 use PHPUnit\Framework\MockObject\MockObject;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 
 class GetCartTest extends TestCase
 {
+    use TestDoubleTrait;
+
     private const LEAD_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
     private const APP_URL = 'https://app-staging.paypossible.com/apply/0f1e2d3c/';
     private const CART_URL = 'https://app-staging.paypossible.com/api/v1/carts/42/';
@@ -68,44 +70,47 @@ class GetCartTest extends TestCase
     private $browserResponse;
 
     /**
-     * @var GetCart
+     * @var callable Builds the controller from the doubles the test has chosen.
+     */
+    private $makeController;
+
+    /**
+     * @var GetCart|null
      */
     private $controller;
 
     protected function setUp(): void
     {
-        $objectManager = new ObjectManager($this);
-
-        $request = $this->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $request->method('getParams')->willReturn(['email' => 'shopper@example.test']);
 
-        $jsonResult = $this->createMock(Json::class);
+        $jsonResult = $this->createStub(Json::class);
         $jsonResult->method('setHeader')->willReturnSelf();
         $jsonResult->method('setData')->willReturnCallback(function ($data) use ($jsonResult) {
             $this->browserResponse = $data;
             return $jsonResult;
         });
-        $jsonResultFactory = $this->createMock(JsonFactory::class);
+        $jsonResultFactory = $this->createStub(JsonFactory::class);
         $jsonResultFactory->method('create')->willReturn($jsonResult);
 
         $this->quote = $this->createQuote();
-        $checkoutSession = $this->createMock(CheckoutSession::class);
+        $checkoutSession = $this->createStub(CheckoutSession::class);
         $checkoutSession->method('getQuote')->willReturn($this->quote);
 
-        $helper = $this->createMock(Data::class);
+        $helper = $this->createStub(Data::class);
         $helper->method('getApiUrl')->willReturn('app-staging.paypossible.com');
         $helper->method('getConfigValue')->willReturnMap([['merchant_id', 'merchant-id']]);
 
-        $urlBuilder = $this->createMock(UrlInterface::class);
+        $urlBuilder = $this->createStub(UrlInterface::class);
         $urlBuilder->method('getUrl')->willReturn('https://store.example.test/paypossible/payment/x/');
 
-        $this->client = $this->createMock(Client::class);
-        $this->cartBuilder = $this->createMock(CartBuilder::class);
-        $this->quoteRepository = $this->createMock(CartRepositoryInterface::class);
-        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->client = $this->createStub(Client::class);
+        $this->cartBuilder = $this->createStub(CartBuilder::class);
+        $this->quoteRepository = $this->createStub(CartRepositoryInterface::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
 
-        $this->controller = $objectManager->getObject(GetCart::class, [
-            'context' => $objectManager->getObject(Context::class, ['request' => $request]),
+        $this->makeController = fn (): GetCart => $this->newObject(GetCart::class, [
+            'context' => $this->newObject(Context::class, ['request' => $request]),
             'jsonResultFactory' => $jsonResultFactory,
             'helper' => $helper,
             'checkoutSession' => $checkoutSession,
@@ -115,6 +120,16 @@ class GetCartTest extends TestCase
             'cartBuilder' => $this->cartBuilder,
             'quoteRepository' => $this->quoteRepository,
         ]);
+    }
+
+    /**
+     * The controller under test, built once from the current doubles.
+     *
+     * @return GetCart
+     */
+    private function controller(): GetCart
+    {
+        return $this->controller ??= ($this->makeController)();
     }
 
     public function testBrowserReceivesOnlyLeadIdAndAppUrl(): void
@@ -128,30 +143,33 @@ class GetCartTest extends TestCase
             'personal' => ['email' => 'shopper@example.test'],
         ]);
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(['id' => self::LEAD_ID, 'app_url' => self::APP_URL], $this->browserResponse);
     }
 
     public function testBuiltCartIsSentAndLeadReferencesIt(): void
     {
-        $this->cartBuilder->method('build')->with($this->quote)->willReturn(self::CART);
+        $this->client = $this->createMock(Client::class);
+        $this->cartBuilder = $this->createMock(CartBuilder::class);
+        $this->cartBuilder->expects($this->once())->method('build')->with($this->quote)->willReturn(self::CART);
         $this->client->expects($this->once())->method('createCart')->with(self::CART)
             ->willReturn(['url' => self::CART_URL]);
         $this->client->expects($this->once())->method('createLead')
             ->with($this->callback(fn (array $lead) => $lead['cart'] === ['url' => self::CART_URL]))
             ->willReturn(['id' => self::LEAD_ID, 'app_url' => self::APP_URL]);
 
-        $this->controller->execute();
+        $this->controller()->execute();
     }
 
     public function testLeadIdIsBoundToQuote(): void
     {
+        $this->quoteRepository = $this->createMock(CartRepositoryInterface::class);
         $this->givenCartCreated();
         $this->client->method('createLead')->willReturn(['id' => self::LEAD_ID, 'app_url' => self::APP_URL]);
         $this->quoteRepository->expects($this->once())->method('save')->with($this->quote);
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(self::LEAD_ID, $this->quote->getData('paypossible_lead_id'));
     }
@@ -161,53 +179,60 @@ class GetCartTest extends TestCase
         $this->givenCartCreated();
         $this->client->method('createLead')->willReturn(['id' => self::LEAD_ID, 'app_url' => self::APP_URL]);
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame('shopper@example.test', $this->quote->getCustomerEmail());
     }
 
     public function testCartThatCannotBeFinancedReturnsErrorWithoutCallingApi(): void
     {
+        $this->client = $this->createMock(Client::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
         $this->cartBuilder->method('build')->willThrowException(new LocalizedException(__('Unsupported totals')));
         $this->client->expects($this->never())->method('createCart');
         $this->logger->expects($this->once())->method('error');
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(['error' => GetCart::ERROR_MESSAGE], $this->browserResponse);
     }
 
     public function testCartApiFailureReturnsGenericErrorWithoutCreatingLead(): void
     {
+        $this->client = $this->createMock(Client::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
         $this->cartBuilder->method('build')->willReturn(self::CART);
         $this->client->method('createCart')->willThrowException(new ApiException('HTTP 401', 401, '{"detail":"x"}'));
         $this->client->expects($this->never())->method('createLead');
         $this->logger->expects($this->once())->method('error');
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(['error' => GetCart::ERROR_MESSAGE], $this->browserResponse);
     }
 
     public function testLeadApiFailureReturnsGenericErrorAndBindsNothing(): void
     {
+        $this->quoteRepository = $this->createMock(CartRepositoryInterface::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
         $this->givenCartCreated();
         $this->client->method('createLead')->willThrowException(new ApiException('HTTP 400', 400, '{"personal":{}}'));
         $this->quoteRepository->expects($this->never())->method('save');
         $this->logger->expects($this->once())->method('error');
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(['error' => GetCart::ERROR_MESSAGE], $this->browserResponse);
     }
 
     public function testLeadResponseWithoutAppUrlReturnsGenericError(): void
     {
+        $this->quoteRepository = $this->createMock(CartRepositoryInterface::class);
         $this->givenCartCreated();
         $this->client->method('createLead')->willReturn(['id' => self::LEAD_ID, 'token' => 'applicant-jwt']);
         $this->quoteRepository->expects($this->never())->method('save');
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(['error' => GetCart::ERROR_MESSAGE], $this->browserResponse);
     }
@@ -228,18 +253,12 @@ class GetCartTest extends TestCase
      */
     private function createQuote(): Quote
     {
-        $address = $this->getMockBuilder(Address::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getStreet', 'getRegionCode'])
-            ->getMock();
+        $address = $this->partialStub(Address::class, ['getStreet', 'getRegionCode']);
         $address->method('getStreet')->willReturn(['1 Main St']);
         $address->method('getRegionCode')->willReturn('CA');
         $address->setData(['telephone' => '5555550100', 'city' => 'San Francisco', 'postcode' => '94105']);
 
-        $quote = $this->getMockBuilder(Quote::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getId', 'getShippingAddress', 'getBillingAddress'])
-            ->getMock();
+        $quote = $this->partialStub(Quote::class, ['getId', 'getShippingAddress', 'getBillingAddress']);
         $quote->method('getId')->willReturn(42);
         $quote->method('getShippingAddress')->willReturn($address);
         $quote->method('getBillingAddress')->willReturn($address);

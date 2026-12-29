@@ -20,10 +20,13 @@ use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\OrderAuditor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 
 class OrderAuditorTest extends TestCase
 {
+    use TestDoubleTrait;
+
     private const PP_ORDER_ID = '1e2d3c4b-5a6f-4e7d-8c9b-0a1f2e3d4c5b';
     private const LEAD_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
 
@@ -43,14 +46,54 @@ class OrderAuditorTest extends TestCase
     private $quoteLeads = [];
 
     /**
-     * @var OrderAuditor
+     * @var callable Builds the subject from the doubles the test has chosen.
+     */
+    private $makeAuditor;
+
+    /**
+     * @var OrderAuditor|null
      */
     private $auditor;
 
     protected function setUp(): void
     {
-        $this->client = $this->createMock(Client::class);
-        $this->client->method('getOrder')->willReturnCallback(function (string $id) {
+        $this->client = $this->stubClient($this->createStub(Client::class));
+
+        $quoteRepository = $this->createStub(CartRepositoryInterface::class);
+        $quoteRepository->method('get')->willReturnCallback(function ($quoteId) {
+            if (!array_key_exists($quoteId, $this->quoteLeads)) {
+                throw new NoSuchEntityException(__('No such quote'));
+            }
+            $quote = $this->partialStub(Quote::class);
+            $quote->setData('paypossible_lead_id', $this->quoteLeads[$quoteId]);
+            return $quote;
+        });
+
+        $helper = $this->createStub(Data::class);
+        $helper->method('getConfigValue')->willReturnMap([['merchant_id', 'merchant-1']]);
+
+        $this->makeAuditor = fn (): OrderAuditor => new OrderAuditor($this->client, $quoteRepository, $helper);
+    }
+
+    /**
+     * The subject under test, built once from the current doubles.
+     *
+     * @return OrderAuditor
+     */
+    private function auditor(): OrderAuditor
+    {
+        return $this->auditor ??= ($this->makeAuditor)();
+    }
+
+    /**
+     * Answer getOrder() from $apiOrders, rejecting unsafe ids as the real client does.
+     *
+     * @param Client $client
+     * @return Client
+     */
+    private function stubClient(Client $client): Client
+    {
+        $client->method('getOrder')->willReturnCallback(function (string $id) {
             if (!preg_match('/^[A-Za-z0-9-]{1,64}$/', $id)) {
                 // As the real client does before any request.
                 throw new \InvalidArgumentException('unsafe id');
@@ -61,21 +104,7 @@ class OrderAuditorTest extends TestCase
             }
             return $response;
         });
-
-        $quoteRepository = $this->createMock(CartRepositoryInterface::class);
-        $quoteRepository->method('get')->willReturnCallback(function ($quoteId) {
-            if (!array_key_exists($quoteId, $this->quoteLeads)) {
-                throw new NoSuchEntityException(__('No such quote'));
-            }
-            $quote = $this->getMockBuilder(Quote::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
-            $quote->setData('paypossible_lead_id', $this->quoteLeads[$quoteId]);
-            return $quote;
-        });
-
-        $helper = $this->createMock(Data::class);
-        $helper->method('getConfigValue')->willReturnMap([['merchant_id', 'merchant-1']]);
-
-        $this->auditor = new OrderAuditor($this->client, $quoteRepository, $helper);
+        return $client;
     }
 
     public function testGenuineOrderIsNotFlagged(): void
@@ -83,7 +112,7 @@ class OrderAuditorTest extends TestCase
         $this->givenApiOrder(self::PP_ORDER_ID);
         $this->quoteLeads[5] = self::LEAD_ID;
 
-        $this->assertSame([], $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID, 5)]));
+        $this->assertSame([], $this->auditor()->audit([$this->createOrder('000000001', self::PP_ORDER_ID, 5)]));
     }
 
     /**
@@ -102,7 +131,7 @@ class OrderAuditorTest extends TestCase
     {
         $this->givenApiOrder(self::PP_ORDER_ID, ['status' => $status]);
 
-        $this->assertSame([], $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID)]));
+        $this->assertSame([], $this->auditor()->audit([$this->createOrder('000000001', self::PP_ORDER_ID)]));
     }
 
     public function testOrderWithoutQuoteStillChecksEverythingElse(): void
@@ -110,7 +139,7 @@ class OrderAuditorTest extends TestCase
         // Orders placed before Stage 2 have no bound lead; their quotes may also have been purged.
         $this->givenApiOrder(self::PP_ORDER_ID);
 
-        $this->assertSame([], $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID, 99)]));
+        $this->assertSame([], $this->auditor()->audit([$this->createOrder('000000001', self::PP_ORDER_ID, 99)]));
     }
 
     /**
@@ -144,7 +173,7 @@ class OrderAuditorTest extends TestCase
         }
         $this->quoteLeads[5] = self::LEAD_ID;
 
-        $findings = $this->auditor->audit([$this->createOrder('000000001', $storedId, 5)]);
+        $findings = $this->auditor()->audit([$this->createOrder('000000001', $storedId, 5)]);
 
         $this->assertCount(1, $findings);
         $this->assertSame('000000001', $findings[0]['order']);
@@ -156,7 +185,7 @@ class OrderAuditorTest extends TestCase
     {
         $this->apiOrders[self::PP_ORDER_ID] = new ApiException('HTTP 503', 503, '');
 
-        $findings = $this->auditor->audit([$this->createOrder('000000001', self::PP_ORDER_ID)]);
+        $findings = $this->auditor()->audit([$this->createOrder('000000001', self::PP_ORDER_ID)]);
 
         $this->assertSame([OrderAuditor::LOOKUP_FAILED], array_keys($findings[0]['problems']));
     }
@@ -165,7 +194,7 @@ class OrderAuditorTest extends TestCase
     {
         $this->givenApiOrder(self::PP_ORDER_ID);
 
-        $findings = $this->auditor->audit([
+        $findings = $this->auditor()->audit([
             $this->createOrder('000000001', self::PP_ORDER_ID),
             $this->createOrder('000000002', self::PP_ORDER_ID),
         ]);
@@ -178,10 +207,11 @@ class OrderAuditorTest extends TestCase
 
     public function testEachPayPossibleOrderIsFetchedOnce(): void
     {
+        $this->client = $this->stubClient($this->createMock(Client::class));
         $this->givenApiOrder(self::PP_ORDER_ID);
         $this->client->expects($this->once())->method('getOrder');
 
-        $this->auditor->audit([
+        $this->auditor()->audit([
             $this->createOrder('000000001', self::PP_ORDER_ID),
             $this->createOrder('000000002', self::PP_ORDER_ID),
         ]);
@@ -211,7 +241,7 @@ class OrderAuditorTest extends TestCase
      */
     private function createOrder(string $incrementId, string $payPossibleOrderId, ?int $quoteId = null): Order
     {
-        $order = $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $order = $this->partialStub(Order::class);
         $order->setData([
             'increment_id' => $incrementId,
             'paypossible_order_id' => $payPossibleOrderId,

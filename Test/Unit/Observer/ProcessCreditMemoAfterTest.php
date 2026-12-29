@@ -23,10 +23,13 @@ use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 use PayPossible\PaymentGateway\Observer\ProcessCreditMemoAfter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 
 class ProcessCreditMemoAfterTest extends TestCase
 {
+    use TestDoubleTrait;
+
     private const PP_ORDER_ID = '1e2d3c4b-5a6f-4e7d-8c9b-0a1f2e3d4c5b';
 
     /**
@@ -50,37 +53,49 @@ class ProcessCreditMemoAfterTest extends TestCase
     private $payPossibleOrderId = self::PP_ORDER_ID;
 
     /**
-     * @var ProcessCreditMemoAfter
+     * @var callable Builds the subject from the doubles the test has chosen.
+     */
+    private $makeObserver;
+
+    /**
+     * @var ProcessCreditMemoAfter|null
      */
     private $observer;
 
     protected function setUp(): void
     {
-        $this->client = $this->createMock(Client::class);
-        $this->messageManager = $this->createMock(ManagerInterface::class);
-        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->client = $this->createStub(Client::class);
+        $this->messageManager = $this->createStub(ManagerInterface::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
 
-        $orderFactory = $this->createMock(OrderFactory::class);
+        $orderFactory = $this->createStub(OrderFactory::class);
         $orderFactory->method('create')->willReturnCallback(function () {
-            $order = $this->getMockBuilder(Order::class)
-                ->disableOriginalConstructor()
-                ->onlyMethods(['load'])
-                ->getMock();
+            $order = $this->partialStub(Order::class, ['load']);
             $order->method('load')->willReturnSelf();
             $order->setData('paypossible_order_id', $this->payPossibleOrderId);
             return $order;
         });
 
-        $payloadBuilder = $this->createMock(OrderPayloadBuilder::class);
+        $payloadBuilder = $this->createStub(OrderPayloadBuilder::class);
         $payloadBuilder->method('build')->willReturn(['items' => []]);
 
-        $this->observer = new ProcessCreditMemoAfter(
+        $this->makeObserver = fn (): ProcessCreditMemoAfter => new ProcessCreditMemoAfter(
             $this->logger,
             $this->client,
             $payloadBuilder,
             $orderFactory,
             $this->messageManager
         );
+    }
+
+    /**
+     * The subject under test, built once from the current doubles.
+     *
+     * @return ProcessCreditMemoAfter
+     */
+    private function observer(): ProcessCreditMemoAfter
+    {
+        return $this->observer ??= ($this->makeObserver)();
     }
 
     /**
@@ -97,47 +112,54 @@ class ProcessCreditMemoAfterTest extends TestCase
     #[DataProvider('acceptedStatusProvider')]
     public function testAcceptedRefundReportsNoError(string $status): void
     {
+        $this->client = $this->createMock(Client::class);
+        $this->messageManager = $this->createMock(ManagerInterface::class);
         $this->client->expects($this->once())->method('refundOrder')
             ->with(self::PP_ORDER_ID, ['items' => []])
             ->willReturn(['id' => self::PP_ORDER_ID, 'status' => $status]);
         $this->messageManager->expects($this->never())->method('addErrorMessage');
 
-        $this->observer->execute($this->createEvent());
+        $this->observer()->execute($this->createEvent());
     }
 
     public function testRefundApiFailureIsReportedWithApiDetail(): void
     {
+        $this->messageManager = $this->createMock(ManagerInterface::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
         $this->client->method('refundOrder')
             ->willThrowException(new ApiException('HTTP 400', 400, '{"detail":"Refund period has ended."}'));
         $this->messageManager->expects($this->once())->method('addErrorMessage')
             ->with($this->callback(fn ($message) => str_contains((string) $message, 'Refund period has ended.')));
         $this->logger->expects($this->once())->method('error');
 
-        $this->observer->execute($this->createEvent());
+        $this->observer()->execute($this->createEvent());
     }
 
     public function testRefundResponseWithUnexpectedStatusIsReported(): void
     {
+        $this->messageManager = $this->createMock(ManagerInterface::class);
         $this->client->method('refundOrder')->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'paid']);
         $this->messageManager->expects($this->once())->method('addErrorMessage');
 
-        $this->observer->execute($this->createEvent());
+        $this->observer()->execute($this->createEvent());
     }
 
     public function testUnsafeStoredOrderIdIsReported(): void
     {
+        $this->messageManager = $this->createMock(ManagerInterface::class);
         $this->client->method('refundOrder')->willThrowException(new \InvalidArgumentException('unsafe'));
         $this->messageManager->expects($this->once())->method('addErrorMessage');
 
-        $this->observer->execute($this->createEvent());
+        $this->observer()->execute($this->createEvent());
     }
 
     public function testOrderWithoutPayPossibleIdIsNotSentToApi(): void
     {
+        $this->client = $this->createMock(Client::class);
         $this->payPossibleOrderId = null;
         $this->client->expects($this->never())->method('refundOrder');
 
-        $this->observer->execute($this->createEvent());
+        $this->observer()->execute($this->createEvent());
     }
 
     /**
@@ -145,14 +167,14 @@ class ProcessCreditMemoAfterTest extends TestCase
      */
     private function createEvent(): Observer
     {
-        $order = $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods(['getId'])->getMock();
+        $order = $this->partialStub(Order::class, ['getId']);
         $order->method('getId')->willReturn(7);
-        $creditMemo = $this->createMock(Creditmemo::class);
+        $creditMemo = $this->createStub(Creditmemo::class);
         $creditMemo->method('getOrder')->willReturn($order);
 
-        $event = $this->getMockBuilder(Event::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $event = $this->partialStub(Event::class);
         $event->setData('creditmemo', $creditMemo);
-        $observer = $this->getMockBuilder(Observer::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $observer = $this->partialStub(Observer::class);
         $observer->setData('event', $event);
 
         return $observer;
