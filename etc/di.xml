@@ -61,7 +61,7 @@
         </arguments>
     </type>
 
-    <type name="Magento\Sales\Model\OrderRepository">
+    <type name="Magento\Sales\Api\OrderRepositoryInterface">
         <plugin name="paypossible_order_id_attribute" type="PayPossible\PaymentGateway\Plugin\OrderRepositoryPlugin" />
     </type>
 
