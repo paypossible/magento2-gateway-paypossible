@@ -26,6 +26,8 @@
 - Shipment invoices are now requested as offline captures. Behaviour is unchanged: Magento already
   paid them offline, because the payment method doesn't capture online. Making it explicit keeps
   invoices paid if the method later becomes a gateway.
+- Removed a checkout layout instruction that removed the `page.messages` container. Magento_Checkout
+  already removes it on the checkout page, so nothing changes on a standard store.
 
 ## 1.1.0 - 2026-12-28
 
