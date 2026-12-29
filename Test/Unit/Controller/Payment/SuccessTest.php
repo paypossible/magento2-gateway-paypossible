@@ -100,6 +100,9 @@ class SuccessTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider resultProvider
+     */
     #[DataProvider('resultProvider')]
     public function testEveryProcessedCallbackGetsTheSameAcknowledgement(string $result): void
     {
@@ -126,6 +129,9 @@ class SuccessTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider malformedBodyProvider
+     */
     #[DataProvider('malformedBodyProvider')]
     public function testMalformedBodyIsRejectedWithoutProcessing(string $body): void
     {

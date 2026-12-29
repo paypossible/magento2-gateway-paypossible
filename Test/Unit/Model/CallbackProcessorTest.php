@@ -169,6 +169,9 @@ class CallbackProcessorTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider nonOrderPayloadProvider
+     */
     #[DataProvider('nonOrderPayloadProvider')]
     public function testPayloadsThatDoNotNameAnOrderAreIgnoredWithoutApiCall(array $payload): void
     {
@@ -208,6 +211,9 @@ class CallbackProcessorTest extends TestCase
         return array_combine($statuses, array_map(fn ($status) => [$status], $statuses));
     }
 
+    /**
+     * @dataProvider nonApprovedStatusProvider
+     */
     #[DataProvider('nonApprovedStatusProvider')]
     public function testOrderNotApprovedIsRejected(string $status): void
     {

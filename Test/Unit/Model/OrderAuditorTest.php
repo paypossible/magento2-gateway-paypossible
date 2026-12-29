@@ -94,6 +94,9 @@ class OrderAuditorTest extends TestCase
         return [['shipped'], ['processing'], ['paid'], ['paid_merchant'], ['refunding'], ['refunded']];
     }
 
+    /**
+     * @dataProvider laterStatusProvider
+     */
     #[DataProvider('laterStatusProvider')]
     public function testOrderApprovedAndThenProgressedIsNotFlagged(string $status): void
     {
@@ -130,6 +133,9 @@ class OrderAuditorTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider problemProvider
+     */
     #[DataProvider('problemProvider')]
     public function testSuspiciousOrderIsFlagged(string $storedId, ?array $apiOverrides, string $expectedProblem): void
     {
