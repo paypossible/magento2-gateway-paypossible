@@ -49,6 +49,5 @@
                 </argument>
             </arguments>
         </referenceBlock>
-        <referenceContainer name="page.messages" remove="true"/>
     </body>
 </page>
