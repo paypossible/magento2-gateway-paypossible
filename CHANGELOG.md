@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Security
+
+- The admin order Cancel action, which this module replaces, now requires the **Sales > Operations >
+  Orders > Actions > Cancel** permission (`Magento_Sales::cancel`), as Magento's own action does.
+  Before, any admin role that could view orders could cancel one by sending the request directly,
+  even though the Cancel button was hidden. It also accepts only POST requests again, like core.
+
 ### Fixed
 
 - Installable on Magento 2.4.9 and on PHP 8.4 and 8.5. Composer previously rejected any PHP newer

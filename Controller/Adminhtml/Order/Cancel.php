@@ -10,6 +10,7 @@
 namespace PayPossible\PaymentGateway\Controller\Adminhtml\Order;
 
 use Magento\Backend\App\Action;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Response\Http\FileFactory;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\RawFactory;
@@ -27,8 +28,14 @@ use Psr\Log\LoggerInterface;
 /**
  * Replaces the admin order Cancel action: PayPossible orders are cancelled at PayPossible first.
  */
-class Cancel extends \Magento\Sales\Controller\Adminhtml\Order
+class Cancel extends \Magento\Sales\Controller\Adminhtml\Order implements HttpPostActionInterface
 {
+    /**
+     * The same ACL resource as core's Cancel action. Without it, the parent's Magento_Sales::sales_order applies,
+     * which would let roles that may only view orders cancel them.
+     */
+    public const ADMIN_RESOURCE = 'Magento_Sales::cancel';
+
     /**
      * Statuses PayPossible reports once it has accepted a cancellation.
      */
