@@ -91,6 +91,9 @@ class ProcessCreditMemoAfterTest extends TestCase
         return [['refunding'], ['refunded']];
     }
 
+    /**
+     * @dataProvider acceptedStatusProvider
+     */
     #[DataProvider('acceptedStatusProvider')]
     public function testAcceptedRefundReportsNoError(string $status): void
     {

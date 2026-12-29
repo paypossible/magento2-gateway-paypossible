@@ -97,6 +97,16 @@ vendor/bin/phpunit
 
 The committed `composer.lock` is resolved for PHP 8.2 (`config.platform`) against Magento 2.4.8 libraries, so it installs on PHP 8.2–8.4. On PHP 8.5, run `composer update` instead of `composer install`, which resolves Magento 2.4.9 libraries. Don't commit that lock.
 
+To run the tests against a specific Magento release, with the PHPUnit that release uses, run:
+
+```bash
+dev/run-unit-tests.sh 2.4.7-p10 php8.3   # PHPUnit 9
+dev/run-unit-tests.sh 2.4.8-p5 php8.4    # PHPUnit 10
+dev/run-unit-tests.sh 2.4.9 php8.4       # PHPUnit 12
+```
+
+The script builds a scratch project from the public Mage-OS mirror, so no Magento Marketplace keys are needed. It installs a copy of the working tree, including uncommitted changes, the way a store would. Set `WORK_DIR` to choose where the project is built.
+
 To test the integration, enable Test Mode in the configuration and use the PayPossible staging environment.
 
 ## Uninstall

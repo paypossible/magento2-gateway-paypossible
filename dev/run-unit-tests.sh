@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Run the module's unit tests inside a Magento dependency set, with that Magento release's PHPUnit.
+#
+# Usage: dev/run-unit-tests.sh <magento-version> [php-binary]
+#   e.g. dev/run-unit-tests.sh 2.4.7-p10 php8.3
+#        dev/run-unit-tests.sh 2.4.9 /opt/homebrew/opt/php@8.4/bin/php
+#
+# Builds a scratch Composer project from the Mage-OS mirror (no credentials needed) that requires
+# magento/product-community-edition at <magento-version>, the PHPUnit that release's project uses, and this
+# module. The module is copied in, not symlinked, so it lands in the project's vendor/ the way merchants
+# install it and its tests load the project's autoloader rather than this repository's vendor/.
+#
+# Environment:
+#   WORK_DIR  where to build the project (default: ${TMPDIR:-/tmp}/paypossible-unit-<magento-version>)
+#   COMPOSER  path to composer (default: composer on PATH)
+set -euo pipefail
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+    echo "Usage: $0 <magento-version> [php-binary]" >&2
+    exit 64
+fi
+magento_version="$1"
+php_binary="${2:-php}"
+composer_bin="${COMPOSER:-$(command -v composer)}"
+module_dir="$(cd "$(dirname "$0")/.." && pwd)"
+work_dir="${WORK_DIR:-${TMPDIR:-/tmp}/paypossible-unit-$magento_version}"
+work_dir="${work_dir%/}"
+
+# The PHPUnit each release's magento/project-community-edition requires (require-dev).
+case "$magento_version" in
+    2.4.7|2.4.7-*) phpunit_constraint="^9.5" ;;
+    2.4.8|2.4.8-*) phpunit_constraint="^10.5" ;;
+    2.4.9|2.4.9-*) phpunit_constraint="^12.0" ;;
+    *)
+        echo "Unsupported Magento version '$magento_version'; expected 2.4.7, 2.4.8 or 2.4.9 (optionally -pN)." >&2
+        exit 64
+        ;;
+esac
+
+echo "==> Magento $magento_version, PHPUnit $phpunit_constraint, $("$php_binary" -r 'echo "PHP ", PHP_VERSION;')"
+echo "==> Building $work_dir"
+rm -rf "$work_dir"
+mkdir -p "$work_dir/module"
+
+# A clean snapshot of the working tree, uncommitted changes included.
+rsync -a --delete \
+    --exclude '/.git' --exclude '/vendor' --exclude '/.phpunit.result.cache' --exclude '/.phpunit.cache' \
+    "$module_dir/" "$work_dir/module/"
+
+cat > "$work_dir/composer.json" <<JSON
+{
+    "name": "paypossible/unit-test-environment",
+    "type": "project",
+    "minimum-stability": "stable",
+    "repositories": [
+        {"type": "path", "url": "module", "options": {"symlink": false}},
+        {"type": "composer", "url": "https://mirror.mage-os.org/"}
+    ],
+    "require": {
+        "magento/product-community-edition": "$magento_version",
+        "paypossible/payment-gateway": "@dev",
+        "phpunit/phpunit": "$phpunit_constraint"
+    },
+    "config": {"allow-plugins": false, "sort-packages": true}
+}
+JSON
+
+"$php_binary" "$composer_bin" install --working-dir="$work_dir" --no-interaction --no-progress \
+    --no-plugins --no-scripts --ignore-platform-req='ext-*' --ignore-platform-req='lib-*'
+
+"$php_binary" -r '
+$installed = json_decode(file_get_contents($argv[1]), true);
+foreach ($installed["packages"] ?? $installed as $package) {
+    if (in_array($package["name"], ["magento/framework", "phpunit/phpunit"], true)) {
+        echo "==> Installed ", $package["name"], " ", $package["version"], "\n";
+    }
+}' "$work_dir/vendor/composer/installed.json"
+
+installed_module="$work_dir/vendor/paypossible/payment-gateway"
+echo "==> Running tests"
+"$php_binary" "$work_dir/vendor/bin/phpunit" -c "$installed_module/phpunit.xml.dist" --do-not-cache-result

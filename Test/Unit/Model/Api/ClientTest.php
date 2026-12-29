@@ -81,6 +81,9 @@ class ClientTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider unsafeIdProvider
+     */
     #[DataProvider('unsafeIdProvider')]
     public function testGetOrderRejectsUnsafeIdWithoutCallingApi(string $orderId): void
     {
@@ -151,6 +154,9 @@ class ClientTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider orderActionProvider
+     */
     #[DataProvider('orderActionProvider')]
     public function testOrderActionPostsToOrderWithMerchantToken(string $method, string $action): void
     {
@@ -162,7 +168,20 @@ class ClientTest extends TestCase
         $this->assertSame('Token secret-merchant-token', $this->headers['Authorization']);
     }
 
-    #[DataProvider('orderActionProvider')]
+    /**
+     * Client method names for each order action.
+     *
+     * @return array
+     */
+    public static function orderActionMethodProvider(): array
+    {
+        return array_map(static fn (array $row): array => [$row[0]], self::orderActionProvider());
+    }
+
+    /**
+     * @dataProvider orderActionMethodProvider
+     */
+    #[DataProvider('orderActionMethodProvider')]
     public function testOrderActionRejectsUnsafeIdWithoutCallingApi(string $method): void
     {
         $this->curl->expects($this->never())->method('post');
