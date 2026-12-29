@@ -66,7 +66,7 @@ class GetCart extends Action
     protected $_urlBuilder;
 
     /**
-     * @var \PayPossible\PaymentGateway\Logger\Logger
+     * @var \Psr\Log\LoggerInterface
      */
     protected $logger;
 
@@ -95,7 +95,7 @@ class GetCart extends Action
      * @param \Magento\Framework\Json\Helper\Data $jsonHelper
      * @param \Magento\Framework\Event\Manager $eventManager
      * @param \Magento\Framework\UrlInterface $urlBuilder
-     * @param \PayPossible\PaymentGateway\Logger\Logger $logger
+     * @param \Psr\Log\LoggerInterface $logger
      * @param Client $client
      * @param CartBuilder $cartBuilder
      * @param CartRepositoryInterface $quoteRepository
@@ -110,7 +110,7 @@ class GetCart extends Action
         \Magento\Framework\Json\Helper\Data $jsonHelper,
         \Magento\Framework\Event\Manager $eventManager,
         \Magento\Framework\UrlInterface $urlBuilder,
-        \PayPossible\PaymentGateway\Logger\Logger $logger,
+        \Psr\Log\LoggerInterface $logger,
         Client $client,
         CartBuilder $cartBuilder,
         CartRepositoryInterface $quoteRepository

@@ -36,7 +36,7 @@ class Cancel extends Action implements CsrfAwareActionInterface
     protected $_messageManager;
 
     /**
-     * @var \PayPossible\PaymentGateway\Logger\Logger
+     * @var \Psr\Log\LoggerInterface
      */
     protected $logger;
     
@@ -46,13 +46,13 @@ class Cancel extends Action implements CsrfAwareActionInterface
      * @param Context $context
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig
      * @param \Magento\Framework\Message\ManagerInterface $messageManager
-     * @param \PayPossible\PaymentGateway\Logger\Logger $logger
+     * @param \Psr\Log\LoggerInterface $logger
      */
     public function __construct(
         Context $context,
         \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig,
         \Magento\Framework\Message\ManagerInterface $messageManager,
-        \PayPossible\PaymentGateway\Logger\Logger $logger
+        \Psr\Log\LoggerInterface $logger
     ) {
         $this->scopeConfig = $scopeConfig;
         parent::__construct($context);

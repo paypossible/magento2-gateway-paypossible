@@ -23,7 +23,7 @@ use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
 use PayPossible\PaymentGateway\Controller\Payment\GetCart;
 use PayPossible\PaymentGateway\Helper\Data;
-use PayPossible\PaymentGateway\Logger\Logger;
+use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\CartBuilder;
@@ -53,7 +53,7 @@ class GetCartTest extends TestCase
     private $quoteRepository;
 
     /**
-     * @var Logger|MockObject
+     * @var LoggerInterface|MockObject
      */
     private $logger;
 
@@ -102,7 +102,7 @@ class GetCartTest extends TestCase
         $this->client = $this->createMock(Client::class);
         $this->cartBuilder = $this->createMock(CartBuilder::class);
         $this->quoteRepository = $this->createMock(CartRepositoryInterface::class);
-        $this->logger = $this->createMock(Logger::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
 
         $this->controller = $objectManager->getObject(GetCart::class, [
             'context' => $objectManager->getObject(Context::class, ['request' => $request]),

@@ -16,7 +16,7 @@ use Magento\Framework\Message\ManagerInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Creditmemo;
 use Magento\Sales\Model\OrderFactory;
-use PayPossible\PaymentGateway\Logger\Logger;
+use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
@@ -40,7 +40,7 @@ class ProcessCreditMemoAfterTest extends TestCase
     private $messageManager;
 
     /**
-     * @var Logger|MockObject
+     * @var LoggerInterface|MockObject
      */
     private $logger;
 
@@ -58,7 +58,7 @@ class ProcessCreditMemoAfterTest extends TestCase
     {
         $this->client = $this->createMock(Client::class);
         $this->messageManager = $this->createMock(ManagerInterface::class);
-        $this->logger = $this->createMock(Logger::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
 
         $orderFactory = $this->createMock(OrderFactory::class);
         $orderFactory->method('create')->willReturnCallback(function () {

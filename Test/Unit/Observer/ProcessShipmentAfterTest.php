@@ -22,7 +22,7 @@ use Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface;
 use Magento\Sales\Model\Order\Shipment;
 use Magento\Sales\Model\OrderFactory;
 use Magento\Sales\Model\Service\InvoiceService;
-use PayPossible\PaymentGateway\Logger\Logger;
+use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
@@ -65,7 +65,7 @@ class ProcessShipmentAfterTest extends TestCase
     private $messageManager;
 
     /**
-     * @var Logger|MockObject
+     * @var LoggerInterface|MockObject
      */
     private $logger;
 
@@ -83,7 +83,7 @@ class ProcessShipmentAfterTest extends TestCase
     {
         $this->client = $this->createMock(Client::class);
         $this->messageManager = $this->createMock(ManagerInterface::class);
-        $this->logger = $this->createMock(Logger::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
 
         $this->invoiceService = $this->createMock(InvoiceService::class);
         $this->invoice = $this->createMock(Invoice::class);

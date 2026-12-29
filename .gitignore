@@ -6,3 +6,4 @@ docs/_build/
 report.json
 .phpunit.result.cache
 .phpunit.cache/
+.require-checker.composer.json

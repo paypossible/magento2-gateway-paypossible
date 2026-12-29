@@ -7,6 +7,16 @@
 - Installable on Magento 2.4.9 and on PHP 8.4 and 8.5. Composer previously rejected any PHP newer
   than 8.3. The supported range is now PHP 8.2–8.5 and Magento 2.4.7–2.4.9. Magento 2.3–2.4.6 and
   PHP versions before 8.2 are no longer claimed; the module never ran on most of them.
+- `composer.json` now declares every Magento module and package the module uses: Sales, Quote,
+  Checkout, Customer, Backend, Store, Config, Directory, Payment, Ui, `psr/log`, `symfony/console`,
+  `ext-json` and `ext-filter`. `module.xml` loads it after Magento_Sales, Magento_Quote,
+  Magento_Checkout and Magento_Payment.
+
+### Changed
+
+- Logging uses a DI virtual type of Magento's logger, injected as `Psr\Log\LoggerInterface`. The log
+  file (`var/log/paypossible.log`) and its format are unchanged. The `PayPossible\PaymentGateway\Logger\Logger`
+  and `PayPossible\PaymentGateway\Logger\Handler` classes have been removed.
 
 ## 1.1.0 - 2026-12-28
 
