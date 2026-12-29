@@ -178,7 +178,13 @@ class ProcessShipmentAfterTest extends TestCase
         $this->client = $this->createMock(Client::class);
         $this->messageManager = $this->createMock(ManagerInterface::class);
         $this->invoiceSender = $this->createMock(InvoiceSender::class);
-        $this->invoice = $this->stubInvoice($this->createMock(Invoice::class));
+        // A partial mock with real data access: setRequestedCaptureCase() is a magic setter and can't be mocked.
+        $this->invoice = $this->stubInvoice(
+            $this->getMockBuilder(Invoice::class)
+                ->disableOriginalConstructor()
+                ->onlyMethods(['getOrder', 'register', 'save'])
+                ->getMock()
+        );
         $this->client->expects($this->once())->method('shipOrder')
             ->with(self::PP_ORDER_ID, ['items' => []])
             ->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'shipped']);
@@ -187,6 +193,9 @@ class ProcessShipmentAfterTest extends TestCase
         $this->messageManager->expects($this->never())->method('addErrorMessage');
 
         $this->observer()->execute($this->createEvent());
+
+        // Paid when PayPossible processes the ship call, so recorded as captured offline.
+        $this->assertSame(Invoice::CAPTURE_OFFLINE, $this->invoice->getRequestedCaptureCase());
     }
 
     public function testShipApiFailureLeavesOrderUninvoicedAndTellsAdmin(): void
