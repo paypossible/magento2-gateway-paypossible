@@ -107,6 +107,8 @@ dev/run-unit-tests.sh 2.4.9 php8.4       # PHPUnit 12
 
 The script builds a scratch project from the public Mage-OS mirror, so no Magento Marketplace keys are needed. It installs a copy of the working tree, including uncommitted changes, the way a store would. Set `WORK_DIR` to choose where the project is built.
 
+On PHPUnit 12 (2.4.9) the script fails the run if any test creates a mock without configuring an expectation. Use `createStub()` for collaborators a test only reads from, `createMock()` only where it sets expectations, and the helpers in `Test/Unit/TestDoubleTrait.php` for partial doubles (`partialStub()`) and for building classes with stubbed dependencies (`newObject()`).
+
 To test the integration, enable Test Mode in the configuration and use the PayPossible staging environment.
 
 ## Uninstall

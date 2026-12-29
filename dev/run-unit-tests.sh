@@ -27,10 +27,13 @@ work_dir="${WORK_DIR:-${TMPDIR:-/tmp}/paypossible-unit-$magento_version}"
 work_dir="${work_dir%/}"
 
 # The PHPUnit each release's magento/project-community-edition requires (require-dev).
+# PHPUnit 12 reports mocks that configure no expectations; fail on those so stubs stay stubs. The option exists only
+# in PHPUnit 12, so it's passed here rather than set in phpunit.xml.dist, which must stay valid on 9 and 10.
+phpunit_args=()
 case "$magento_version" in
     2.4.7|2.4.7-*) phpunit_constraint="^9.5" ;;
     2.4.8|2.4.8-*) phpunit_constraint="^10.5" ;;
-    2.4.9|2.4.9-*) phpunit_constraint="^12.0" ;;
+    2.4.9|2.4.9-*) phpunit_constraint="^12.0"; phpunit_args=(--fail-on-phpunit-notice) ;;
     *)
         echo "Unsupported Magento version '$magento_version'; expected 2.4.7, 2.4.8 or 2.4.9 (optionally -pN)." >&2
         exit 64
@@ -78,4 +81,5 @@ foreach ($installed["packages"] ?? $installed as $package) {
 
 installed_module="$work_dir/vendor/paypossible/payment-gateway"
 echo "==> Running tests"
-"$php_binary" "$work_dir/vendor/bin/phpunit" -c "$installed_module/phpunit.xml.dist" --do-not-cache-result
+"$php_binary" "$work_dir/vendor/bin/phpunit" -c "$installed_module/phpunit.xml.dist" --do-not-cache-result \
+    ${phpunit_args[@]+"${phpunit_args[@]}"}
