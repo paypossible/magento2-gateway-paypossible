@@ -11,6 +11,8 @@
   Checkout, Customer, Backend, Store, Config, Directory, Payment, Ui, `psr/log`, `symfony/console`,
   `ext-json` and `ext-filter`. `module.xml` loads it after Magento_Sales, Magento_Quote,
   Magento_Checkout and Magento_Payment.
+- The `paypossible:audit-orders` command's `configure()` now declares a `void` return type, so the
+  command also loads on Symfony Console 8.
 
 ### Changed
 
