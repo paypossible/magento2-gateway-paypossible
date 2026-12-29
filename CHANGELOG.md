@@ -13,6 +13,10 @@
   Magento_Checkout and Magento_Payment.
 - The `paypossible:audit-orders` command's `configure()` now declares a `void` return type, so the
   command also loads on Symfony Console 8.
+- The REST API now returns `paypossible_order_id` as an order extension attribute
+  (`extension_attributes.paypossible_order_id` on `GET /V1/orders/:id` and order searches). It was
+  declared but never populated. It's read-only. The unused `Api\Data\OrderExtensionInterface` and
+  `Model\OrderExtension` classes were removed.
 
 ### Changed
 

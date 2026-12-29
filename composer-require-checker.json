@@ -6,6 +6,6 @@
         "Magento\\Framework\\Controller\\Result\\RawFactory",
         "Magento\\Framework\\HTTP\\Client\\CurlFactory",
         "Magento\\Sales\\Model\\OrderFactory",
-        "PayPossible\\PaymentGateway\\Model\\OrderExtensionFactory"
+        "Magento\\Sales\\Api\\Data\\OrderExtensionFactory"
     ]
 }
