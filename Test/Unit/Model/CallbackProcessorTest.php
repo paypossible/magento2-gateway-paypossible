@@ -29,10 +29,13 @@ use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\CallbackProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 
 class CallbackProcessorTest extends TestCase
 {
+    use TestDoubleTrait;
+
     private const ORDER_ID = '1e2d3c4b-5a6f-4e7d-8c9b-0a1f2e3d4c5b';
     private const LEAD_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
     private const MERCHANT_ID = 'merchant-1';
@@ -73,59 +76,135 @@ class CallbackProcessorTest extends TestCase
     private $existingOrderCount = 0;
 
     /**
-     * @var CallbackProcessor
+     * @var CartRepositoryInterface
+     */
+    private $quoteRepository;
+
+    /**
+     * @var SearchCriteriaBuilder
+     */
+    private $searchCriteriaBuilder;
+
+    /**
+     * @var Data
+     */
+    private $helper;
+
+    /**
+     * @var CallbackProcessor|null Built on first use, from the doubles the test has chosen.
      */
     private $processor;
 
     protected function setUp(): void
     {
-        $this->client = $this->createMock(Client::class);
+        // Every test sets an expectation on submit(), so this one is a mock; the rest are stubs unless a test
+        // swaps in a mock via the useMock*() helpers before the processor is built.
         $this->quoteManagement = $this->createMock(QuoteManagement::class);
-        $this->lockManager = $this->createMock(LockManagerInterface::class);
-        $this->lockManager->method('lock')->willReturnCallback(fn () => $this->lockAvailable);
+        $this->client = $this->createStub(Client::class);
+        $this->lockManager = $this->stubLockManager($this->createStub(LockManagerInterface::class));
+        $this->orderRepository = $this->stubOrderRepository($this->createStub(OrderRepositoryInterface::class));
 
-        $searchCriteriaBuilder = $this->createMock(SearchCriteriaBuilder::class);
-        $searchCriteriaBuilder->method('addFilter')->willReturnSelf();
-        $searchCriteriaBuilder->method('create')->willReturn($this->createMock(SearchCriteria::class));
+        $this->searchCriteriaBuilder = $this->createStub(SearchCriteriaBuilder::class);
+        $this->searchCriteriaBuilder->method('addFilter')->willReturnSelf();
+        $this->searchCriteriaBuilder->method('create')->willReturn($this->createStub(SearchCriteria::class));
 
-        $quoteRepository = $this->createMock(CartRepositoryInterface::class);
-        $quoteRepository->method('getList')->willReturnCallback(function () {
-            $results = $this->createMock(CartSearchResultsInterface::class);
+        $this->quoteRepository = $this->createStub(CartRepositoryInterface::class);
+        $this->quoteRepository->method('getList')->willReturnCallback(function () {
+            $results = $this->createStub(CartSearchResultsInterface::class);
             $results->method('getItems')->willReturn($this->quotesForLead);
             return $results;
         });
 
-        $this->orderRepository = $this->createMock(OrderRepositoryInterface::class);
-        $this->orderRepository->method('getList')->willReturnCallback(function () {
-            $results = $this->createMock(OrderSearchResultInterface::class);
+        $this->helper = $this->createStub(Data::class);
+        $this->helper->method('getConfigValue')->willReturnMap([['merchant_id', self::MERCHANT_ID]]);
+    }
+
+    /**
+     * The processor under test, built once from the current doubles.
+     *
+     * @return CallbackProcessor
+     */
+    private function processor(): CallbackProcessor
+    {
+        return $this->processor ??= new CallbackProcessor(
+            $this->client,
+            $this->quoteRepository,
+            $this->orderRepository,
+            $this->searchCriteriaBuilder,
+            $this->quoteManagement,
+            $this->lockManager,
+            $this->helper,
+            $this->createStub(LoggerInterface::class)
+        );
+    }
+
+    /**
+     * Replace the client stub with a mock, for a test that sets expectations on it.
+     *
+     * @return Client|MockObject
+     */
+    private function useMockClient(): Client
+    {
+        return $this->client = $this->createMock(Client::class);
+    }
+
+    /**
+     * Replace the order repository stub with a mock that keeps its getList() behaviour.
+     *
+     * @return OrderRepositoryInterface|MockObject
+     */
+    private function useMockOrderRepository(): OrderRepositoryInterface
+    {
+        return $this->orderRepository = $this->stubOrderRepository($this->createMock(OrderRepositoryInterface::class));
+    }
+
+    /**
+     * Replace the lock manager stub with a mock that keeps its lock() behaviour.
+     *
+     * @return LockManagerInterface|MockObject
+     */
+    private function useMockLockManager(): LockManagerInterface
+    {
+        return $this->lockManager = $this->stubLockManager($this->createMock(LockManagerInterface::class));
+    }
+
+    /**
+     * Make getList() report $existingOrderCount Magento orders carrying ORDER_ID.
+     *
+     * @param OrderRepositoryInterface $orderRepository
+     * @return OrderRepositoryInterface
+     */
+    private function stubOrderRepository(OrderRepositoryInterface $orderRepository): OrderRepositoryInterface
+    {
+        $orderRepository->method('getList')->willReturnCallback(function () {
+            $results = $this->createStub(OrderSearchResultInterface::class);
             $results->method('getTotalCount')->willReturn($this->existingOrderCount);
             return $results;
         });
+        return $orderRepository;
+    }
 
-        $helper = $this->createMock(Data::class);
-        $helper->method('getConfigValue')->willReturnMap([['merchant_id', self::MERCHANT_ID]]);
-
-        $this->processor = new CallbackProcessor(
-            $this->client,
-            $quoteRepository,
-            $this->orderRepository,
-            $searchCriteriaBuilder,
-            $this->quoteManagement,
-            $this->lockManager,
-            $helper,
-            $this->createMock(LoggerInterface::class)
-        );
+    /**
+     * Make lock() succeed unless $lockAvailable is false.
+     *
+     * @param LockManagerInterface $lockManager
+     * @return LockManagerInterface
+     */
+    private function stubLockManager(LockManagerInterface $lockManager): LockManagerInterface
+    {
+        $lockManager->method('lock')->willReturnCallback(fn () => $this->lockAvailable);
+        return $lockManager;
     }
 
     public function testApprovedOrderForBoundQuotePlacesOrderWithApiOrderId(): void
     {
         $quote = $this->givenQuote('95.79');
         $this->givenApiOrder();
-        $order = $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $order = $this->partialStub(Order::class);
         $this->quoteManagement->expects($this->once())->method('submit')->with($quote)->willReturn($order);
-        $this->orderRepository->expects($this->once())->method('save')->with($order);
+        $this->useMockOrderRepository()->expects($this->once())->method('save')->with($order);
 
-        $result = $this->processor->process(['type' => 'order', 'id' => self::ORDER_ID, 'status' => 'approved']);
+        $result = $this->processor()->process(['type' => 'order', 'id' => self::ORDER_ID, 'status' => 'approved']);
 
         $this->assertSame(CallbackProcessor::RESULT_PLACED, $result);
         $this->assertSame(self::ORDER_ID, $order->getData('paypossible_order_id'));
@@ -135,10 +214,10 @@ class CallbackProcessorTest extends TestCase
     {
         $quote = $this->givenQuote('95.79');
         $this->givenApiOrder();
-        $this->quoteManagement->method('submit')
-            ->willReturn($this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock());
+        $this->quoteManagement->expects($this->once())->method('submit')->with($quote)
+            ->willReturn($this->partialStub(Order::class));
 
-        $this->processor->process(['type' => 'order', 'id' => self::ORDER_ID]);
+        $this->processor()->process(['type' => 'order', 'id' => self::ORDER_ID]);
 
         $this->assertTrue($quote->getCustomerIsGuest());
         $this->assertSame('shopper@example.test', $quote->getCustomerEmail());
@@ -148,10 +227,10 @@ class CallbackProcessorTest extends TestCase
     public function testReportedForgedCallbackPlacesNoOrder(): void
     {
         $this->givenQuote('95.79');
-        $this->client->expects($this->never())->method('getOrder');
+        $this->useMockClient()->expects($this->never())->method('getOrder');
         $this->quoteManagement->expects($this->never())->method('submit');
 
-        $result = $this->processor->process(['reference_id' => 42, 'order_id' => 'FAKE-ORDER-1']);
+        $result = $this->processor()->process(['reference_id' => 42, 'order_id' => 'FAKE-ORDER-1']);
 
         $this->assertSame(CallbackProcessor::RESULT_IGNORED, $result);
     }
@@ -175,10 +254,10 @@ class CallbackProcessorTest extends TestCase
     #[DataProvider('nonOrderPayloadProvider')]
     public function testPayloadsThatDoNotNameAnOrderAreIgnoredWithoutApiCall(array $payload): void
     {
-        $this->client->expects($this->never())->method('getOrder');
+        $this->useMockClient()->expects($this->never())->method('getOrder');
         $this->quoteManagement->expects($this->never())->method('submit');
 
-        $this->assertSame(CallbackProcessor::RESULT_IGNORED, $this->processor->process($payload));
+        $this->assertSame(CallbackProcessor::RESULT_IGNORED, $this->processor()->process($payload));
     }
 
     public function testUnsafeOrderIdIsRejected(): void
@@ -188,7 +267,7 @@ class CallbackProcessorTest extends TestCase
 
         $this->assertSame(
             CallbackProcessor::RESULT_REJECTED,
-            $this->processor->process(['type' => 'order', 'id' => '../merchants'])
+            $this->processor()->process(['type' => 'order', 'id' => '../merchants'])
         );
     }
 
@@ -230,7 +309,7 @@ class CallbackProcessorTest extends TestCase
         $this->givenApiOrder(['status' => 'pending']);
         $this->quoteManagement->expects($this->never())->method('submit');
 
-        $result = $this->processor->process(['type' => 'order', 'id' => self::ORDER_ID, 'status' => 'approved']);
+        $result = $this->processor()->process(['type' => 'order', 'id' => self::ORDER_ID, 'status' => 'approved']);
 
         $this->assertSame(CallbackProcessor::RESULT_REJECTED, $result);
     }
@@ -332,8 +411,9 @@ class CallbackProcessorTest extends TestCase
     {
         $this->givenQuote('95.79');
         $this->givenApiOrder();
-        $this->quoteManagement->method('submit')->willThrowException(new \RuntimeException('Out of stock'));
-        $this->lockManager->expects($this->once())->method('unlock');
+        $this->quoteManagement->expects($this->once())->method('submit')
+            ->willThrowException(new \RuntimeException('Out of stock'));
+        $this->useMockLockManager()->expects($this->once())->method('unlock');
         $this->expectException(\RuntimeException::class);
 
         $this->process();
@@ -346,7 +426,7 @@ class CallbackProcessorTest extends TestCase
      */
     private function process(): string
     {
-        return $this->processor->process(['type' => 'order', 'id' => self::ORDER_ID, 'status' => 'approved']);
+        return $this->processor()->process(['type' => 'order', 'id' => self::ORDER_ID, 'status' => 'approved']);
     }
 
     /**
@@ -357,13 +437,20 @@ class CallbackProcessorTest extends TestCase
      */
     private function givenApiOrder(array $overrides = []): void
     {
-        $this->client->method('getOrder')->with(self::ORDER_ID)->willReturn(array_merge([
+        $order = array_merge([
             'id' => self::ORDER_ID,
             'status' => 'approved',
             'merchant' => ['id' => self::MERCHANT_ID],
             'lead' => ['id' => self::LEAD_ID],
             'total' => '95.79',
-        ], $overrides));
+        ], $overrides);
+        // A stub can't use with(); check the requested id here instead.
+        $this->client->method('getOrder')->willReturnCallback(function (string $id) use ($order): array {
+            if ($id !== self::ORDER_ID) {
+                throw new \UnexpectedValueException("Unexpected getOrder('$id')");
+            }
+            return $order;
+        });
     }
 
     /**
@@ -375,13 +462,10 @@ class CallbackProcessorTest extends TestCase
      */
     private function givenQuote(string $storedGrandTotal, ?string $recollectedGrandTotal = null): Quote
     {
-        $payment = $this->getMockBuilder(Payment::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
-        $billing = $this->getMockBuilder(Address::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $payment = $this->partialStub(Payment::class);
+        $billing = $this->partialStub(Address::class);
 
-        $quote = $this->getMockBuilder(Quote::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getId', 'collectTotals', 'getPayment', 'getBillingAddress'])
-            ->getMock();
+        $quote = $this->partialStub(Quote::class, ['getId', 'collectTotals', 'getPayment', 'getBillingAddress']);
         $quote->method('getId')->willReturn(42);
         $quote->method('getPayment')->willReturn($payment);
         $quote->method('getBillingAddress')->willReturn($billing);

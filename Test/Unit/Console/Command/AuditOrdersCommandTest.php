@@ -17,11 +17,14 @@ use Magento\Sales\Model\ResourceModel\Order\CollectionFactory;
 use PayPossible\PaymentGateway\Console\Command\AuditOrdersCommand;
 use PayPossible\PaymentGateway\Model\OrderAuditor;
 use PHPUnit\Framework\MockObject\MockObject;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 class AuditOrdersCommandTest extends TestCase
 {
+    use TestDoubleTrait;
+
     /**
      * @var OrderAuditor|MockObject
      */
@@ -40,20 +43,21 @@ class AuditOrdersCommandTest extends TestCase
     protected function setUp(): void
     {
         $this->orders = [
-            $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock(),
-            $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock(),
+            $this->partialStub(Order::class),
+            $this->partialStub(Order::class),
         ];
 
-        $collection = $this->createMock(Collection::class);
+        $collection = $this->createStub(Collection::class);
         $collection->method('addFieldToFilter')->willReturnSelf();
         $collection->method('getItems')->willReturnCallback(fn () => $this->orders);
-        $collectionFactory = $this->createMock(CollectionFactory::class);
+        $collectionFactory = $this->createStub(CollectionFactory::class);
         $collectionFactory->method('create')->willReturn($collection);
 
+        // Each test sets an expectation on audit(), so the auditor is a mock.
         $this->auditor = $this->createMock(OrderAuditor::class);
 
         $this->tester = new CommandTester(
-            new AuditOrdersCommand($this->auditor, $collectionFactory, $this->createMock(State::class))
+            new AuditOrdersCommand($this->auditor, $collectionFactory, $this->createStub(State::class))
         );
     }
 
@@ -69,7 +73,7 @@ class AuditOrdersCommandTest extends TestCase
 
     public function testFlaggedOrdersAreListedAndFailTheCommand(): void
     {
-        $this->auditor->method('audit')->willReturn([[
+        $this->auditor->expects($this->once())->method('audit')->willReturn([[
             'order' => '000000042',
             'paypossible_order_id' => 'FAKE-ORDER-1',
             'status' => null,

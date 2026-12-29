@@ -40,14 +40,15 @@ class ClientTest extends TestCase
 
     protected function setUp(): void
     {
+        // Every test sets an expectation on the HTTP call it makes (or must not make), so curl is a mock.
         $this->curl = $this->createMock(Curl::class);
         $this->curl->method('addHeader')->willReturnCallback(function ($name, $value) {
             $this->headers[$name] = $value;
         });
-        $curlFactory = $this->createMock(CurlFactory::class);
+        $curlFactory = $this->createStub(CurlFactory::class);
         $curlFactory->method('create')->willReturn($this->curl);
 
-        $helper = $this->createMock(Data::class);
+        $helper = $this->createStub(Data::class);
         $helper->method('getApiUrl')->willReturn('app-staging.paypossible.com');
         $helper->method('getConfigValue')->willReturnMap([['merchant_token', 'secret-merchant-token']]);
 
@@ -96,6 +97,7 @@ class ClientTest extends TestCase
     public function testNonSuccessStatusThrowsWithStatusAndBody(): void
     {
         $this->givenResponse(404, ['detail' => 'Not found.']);
+        $this->curl->expects($this->once())->method('get');
 
         try {
             $this->client->getOrder(self::ORDER_ID);
@@ -110,6 +112,7 @@ class ClientTest extends TestCase
     {
         $this->curl->method('getStatus')->willReturn(200);
         $this->curl->method('getBody')->willReturn('<html>Bad gateway</html>');
+        $this->curl->expects($this->once())->method('get');
         $this->expectException(ApiException::class);
 
         $this->client->getOrder(self::ORDER_ID);
@@ -117,7 +120,8 @@ class ClientTest extends TestCase
 
     public function testTransportErrorThrowsApiException(): void
     {
-        $this->curl->method('get')->willThrowException(new \Exception('Could not resolve host'));
+        $this->curl->expects($this->once())->method('get')
+            ->willThrowException(new \Exception('Could not resolve host'));
         $this->expectException(ApiException::class);
 
         $this->client->getOrder(self::ORDER_ID);

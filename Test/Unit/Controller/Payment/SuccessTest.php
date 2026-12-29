@@ -14,16 +14,18 @@ use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use PayPossible\PaymentGateway\Controller\Payment\Success;
 use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\CallbackProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 
 class SuccessTest extends TestCase
 {
+    use TestDoubleTrait;
+
     /**
      * @var HttpRequest|MockObject
      */
@@ -55,16 +57,20 @@ class SuccessTest extends TestCase
     private $jsonResult;
 
     /**
-     * @var Success
+     * @var JsonFactory
+     */
+    private $jsonResultFactory;
+
+    /**
+     * @var Success|null Built on first use, from the doubles the test has chosen.
      */
     private $controller;
 
     protected function setUp(): void
     {
-        $objectManager = new ObjectManager($this);
-        $this->request = $this->createMock(HttpRequest::class);
+        $this->request = $this->createStub(HttpRequest::class);
 
-        $this->jsonResult = $this->createMock(Json::class);
+        $this->jsonResult = $this->createStub(Json::class);
         $this->jsonResult->method('setData')->willReturnCallback(function ($data) {
             $this->responseData = $data;
             return $this->jsonResult;
@@ -73,15 +79,24 @@ class SuccessTest extends TestCase
             $this->responseCode = $code;
             return $this->jsonResult;
         });
-        $jsonResultFactory = $this->createMock(JsonFactory::class);
-        $jsonResultFactory->method('create')->willReturn($this->jsonResult);
+        $this->jsonResultFactory = $this->createStub(JsonFactory::class);
+        $this->jsonResultFactory->method('create')->willReturn($this->jsonResult);
 
+        // Every test sets an expectation on process(), so the processor is a mock.
         $this->processor = $this->createMock(CallbackProcessor::class);
-        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
+    }
 
-        $this->controller = $objectManager->getObject(Success::class, [
-            'context' => $objectManager->getObject(Context::class, ['request' => $this->request]),
-            'jsonResultFactory' => $jsonResultFactory,
+    /**
+     * The controller under test, built once from the current doubles.
+     *
+     * @return Success
+     */
+    private function controller(): Success
+    {
+        return $this->controller ??= $this->newObject(Success::class, [
+            'context' => $this->newObject(Context::class, ['request' => $this->request]),
+            'jsonResultFactory' => $this->jsonResultFactory,
             'callbackProcessor' => $this->processor,
             'logger' => $this->logger,
         ]);
@@ -111,7 +126,7 @@ class SuccessTest extends TestCase
             ->with(['type' => 'order', 'id' => 'abc'])
             ->willReturn($result);
 
-        $this->assertSame($this->jsonResult, $this->controller->execute());
+        $this->assertSame($this->jsonResult, $this->controller()->execute());
         $this->assertSame(['received' => true], $this->responseData);
         $this->assertNull($this->responseCode);
     }
@@ -138,7 +153,7 @@ class SuccessTest extends TestCase
         $this->request->method('getContent')->willReturn($body);
         $this->processor->expects($this->never())->method('process');
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(400, $this->responseCode);
     }
@@ -146,10 +161,12 @@ class SuccessTest extends TestCase
     public function testUnexpectedFailureIsLoggedAndReportedAsServerError(): void
     {
         $this->request->method('getContent')->willReturn('{"type":"order","id":"abc"}');
-        $this->processor->method('process')->willThrowException(new \RuntimeException('Out of stock'));
+        $this->processor->expects($this->once())->method('process')
+            ->willThrowException(new \RuntimeException('Out of stock'));
+        $this->logger = $this->createMock(LoggerInterface::class);
         $this->logger->expects($this->once())->method('error');
 
-        $this->controller->execute();
+        $this->controller()->execute();
 
         $this->assertSame(500, $this->responseCode);
         $this->assertSame(['received' => false], $this->responseData);

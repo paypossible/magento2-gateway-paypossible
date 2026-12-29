@@ -15,13 +15,16 @@ use Magento\Sales\Model\Order\Address;
 use Magento\Sales\Model\Order\Item;
 use PayPossible\PaymentGateway\Helper\Data;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 
 class OrderPayloadBuilderTest extends TestCase
 {
+    use TestDoubleTrait;
+
     public function testBuildsTheBodySentWithShipCancelAndRefund(): void
     {
-        $helper = $this->createMock(Data::class);
+        $helper = $this->createStub(Data::class);
         $helper->method('getConfigValue')->willReturnMap([
             ['merchant_id', 'merchant-1'],
             ['merchant_name', 'Acme'],
@@ -33,16 +36,13 @@ class OrderPayloadBuilderTest extends TestCase
             ['merchant_phone', '5555550100'],
         ]);
 
-        $item = $this->getMockBuilder(Item::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $item = $this->partialStub(Item::class);
         $item->setData(['name' => 'Chair', 'qty_ordered' => 2, 'price' => '25.00', 'sku' => 'CH-1']);
 
-        $billing = $this->getMockBuilder(Address::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $billing = $this->partialStub(Address::class);
         $billing->setData('email', 'shopper@example.test');
 
-        $order = $this->getMockBuilder(Order::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getAllVisibleItems', 'getBillingAddress'])
-            ->getMock();
+        $order = $this->partialStub(Order::class, ['getAllVisibleItems', 'getBillingAddress']);
         $order->method('getAllVisibleItems')->willReturn([$item]);
         $order->method('getBillingAddress')->willReturn($billing);
         $order->setData(['customer_firstname' => 'Ann', 'customer_lastname' => 'Smith', 'grand_total' => '50.00']);

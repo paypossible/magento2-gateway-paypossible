@@ -15,10 +15,13 @@ use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
 use Magento\Quote\Model\Quote\Item;
 use PayPossible\PaymentGateway\Model\CartBuilder;
+use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
 
 class CartBuilderTest extends TestCase
 {
+    use TestDoubleTrait;
+
     /**
      * @var CartBuilder
      */
@@ -144,7 +147,7 @@ class CartBuilderTest extends TestCase
      */
     private function createItem(int $id, string $name, string $sku, $qty, string $baseRowTotal): Item
     {
-        $item = $this->getMockBuilder(Item::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $item = $this->partialStub(Item::class);
         $item->setData(
             ['item_id' => $id, 'name' => $name, 'sku' => $sku, 'qty' => $qty, 'base_row_total' => $baseRowTotal]
         );
@@ -158,7 +161,7 @@ class CartBuilderTest extends TestCase
      */
     private function createAddress(array $totals): Address
     {
-        $address = $this->getMockBuilder(Address::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
+        $address = $this->partialStub(Address::class);
         $address->setData($totals);
 
         return $address;
@@ -180,10 +183,10 @@ class CartBuilderTest extends TestCase
         $totalsAddress = $this->createAddress($addressTotals);
         $emptyAddress = $this->createAddress([]);
 
-        $quote = $this->getMockBuilder(Quote::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getId', 'getAllVisibleItems', 'isVirtual', 'getShippingAddress', 'getBillingAddress'])
-            ->getMock();
+        $quote = $this->partialStub(
+            Quote::class,
+            ['getId', 'getAllVisibleItems', 'isVirtual', 'getShippingAddress', 'getBillingAddress']
+        );
         $quote->method('getId')->willReturn(42);
         $quote->method('getAllVisibleItems')->willReturn($items);
         $quote->method('isVirtual')->willReturn($isVirtual);
