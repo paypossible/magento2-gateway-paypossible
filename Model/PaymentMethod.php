@@ -26,17 +26,6 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
     protected $_code = 'paypossible';
 
     /**
-     * Availability option
-     *
-     * @param boolean $quote
-     * @return boolean
-     */
-    public function isAvailable($quote = null)
-    {
-        return parent::isAvailable($quote);
-    }
-
-    /**
      * Authorizes specified amount.
      *
      * @param InfoInterface $payment

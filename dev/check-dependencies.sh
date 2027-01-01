@@ -16,6 +16,7 @@ checker="${COMPOSER_REQUIRE_CHECKER:-composer-require-checker}"
 scan_file=".require-checker.composer.json"
 trap 'rm -f "$scan_file"' EXIT
 
+# shellcheck disable=SC2016 # PHP code: the $variables are PHP's, not the shell's.
 php -r '
 $composer = json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);
 $composer["autoload"]["exclude-from-classmap"][] = "/vendor/";

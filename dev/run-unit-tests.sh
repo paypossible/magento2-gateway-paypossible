@@ -12,7 +12,8 @@
 #
 # Environment:
 #   WORK_DIR  where to build the project (default: ${TMPDIR:-/tmp}/paypossible-unit-<magento-version>)
-#   COMPOSER  path to composer (default: composer on PATH)
+#   COMPOSER_BIN  path to composer (default: composer on PATH). Not COMPOSER, which Composer itself reads as the
+#                 path to composer.json.
 set -euo pipefail
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
@@ -21,7 +22,7 @@ if [ $# -lt 1 ] || [ $# -gt 2 ]; then
 fi
 magento_version="$1"
 php_binary="${2:-php}"
-composer_bin="${COMPOSER:-$(command -v composer)}"
+composer_bin="${COMPOSER_BIN:-$(command -v composer)}"
 module_dir="$(cd "$(dirname "$0")/.." && pwd)"
 work_dir="${WORK_DIR:-${TMPDIR:-/tmp}/paypossible-unit-$magento_version}"
 work_dir="${work_dir%/}"
@@ -39,6 +40,12 @@ case "$magento_version" in
         exit 64
         ;;
 esac
+
+# Composer 2.9+ refuses packages with security advisories, and 2.11 also holds back recent releases. Magento's
+# own requirements hit this (2.4.9 requires predis/predis ^2.0, and every 2.x release has an advisory), so no
+# release would resolve. This project is a throwaway test environment, so turn the policy blocking off.
+# COMPOSER_NO_BLOCKING is 2.11's name; COMPOSER_NO_SECURITY_BLOCKING is 2.9's; older Composer ignores both.
+export COMPOSER_NO_BLOCKING=1 COMPOSER_NO_SECURITY_BLOCKING=1
 
 echo "==> Magento $magento_version, PHPUnit $phpunit_constraint, $("$php_binary" -r 'echo "PHP ", PHP_VERSION;')"
 echo "==> Building $work_dir"
@@ -71,6 +78,7 @@ JSON
 "$php_binary" "$composer_bin" install --working-dir="$work_dir" --no-interaction --no-progress \
     --no-plugins --no-scripts --ignore-platform-req='ext-*' --ignore-platform-req='lib-*'
 
+# shellcheck disable=SC2016 # PHP code: the $variables are PHP's, not the shell's.
 "$php_binary" -r '
 $installed = json_decode(file_get_contents($argv[1]), true);
 foreach ($installed["packages"] ?? $installed as $package) {
