@@ -16,6 +16,23 @@
 - PHP 8.2–8.5, as supported by your Magento version
 - PayPossible API credentials (merchant ID, merchant token)
 
+### Supported versions
+
+| Magento | PHP, tested in CI | PHP, also installable | Tested with (CI) | PHPUnit (unit tests) |
+|---|---|---|---|---|
+| 2.4.9 | 8.4, 8.5 | 8.3 | MariaDB 11.8, OpenSearch 3.10 | 12 |
+| 2.4.8 (tested on 2.4.8-p5) | 8.3, 8.4 | 8.2 | MariaDB 11.4, OpenSearch 3.10 | 10 |
+| 2.4.7 (tested on 2.4.7-p10) | 8.2, 8.3 | | MariaDB 10.11, OpenSearch 2.19 | 9 |
+
+- **Tested in CI:** every pull request installs the module into that Magento release on that PHP version and runs the unit tests (see [Continuous Integration](#continuous-integration)).
+- **Also installable:** Composer allows the combination, but CI doesn't run it.
+- **2.4.6 and earlier can't be installed.** The module requires `magento/framework` ^103.0.7, which is 2.4.7 or later.
+- For the PHP, database and search versions each Magento release supports, see Adobe's [system requirements](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/system-requirements).
+
+### Checkout
+
+The PayPossible payment step works in Magento's standard checkout: Luma, Blank and themes built on them. Hyvä Checkout isn't supported, and neither are headless storefronts (PWA Studio, or custom frontends using GraphQL or REST), because the module has no Hyvä compatibility module and no GraphQL support.
+
 ## Installation
 
 ### 1. Install via Composer
@@ -136,7 +153,7 @@ On PHPUnit 12 (2.4.9) the script fails the run if any test creates a mock withou
 GitHub Actions runs these checks on every pull request and on every push to `main`:
 
 - **`static`** (`.github/workflows/static.yml`): `php -l` on PHP 8.2–8.5, then `composer validate --strict`, `phpcs`, `dev/check-dependencies.sh` and `shellcheck`. This job resolves dependencies from the Mage-OS mirror and ignores `composer.lock`, so it needs no Marketplace keys.
-- **`unit`** (`.github/workflows/unit.yml`): `dev/run-unit-tests.sh` on Magento 2.4.7-p10 (PHP 8.2 and 8.3), 2.4.8-p5 (PHP 8.3 and 8.4) and 2.4.9 (PHP 8.4 and 8.5).
+- **`unit`** (`.github/workflows/unit.yml`): `dev/run-unit-tests.sh` on each Magento and PHP version in the [Supported versions](#supported-versions) table's "tested in CI" column.
 - **`install`** (`.github/workflows/install.yml`): `dev/run-install-test.sh` on the same Magento and PHP versions, with MariaDB and OpenSearch service containers. It installs the module into a real Magento project and runs:
   - `setup:install`, `setup:upgrade` and `setup:db:status`;
   - a check that `etc/db_schema_whitelist.json` matches `db_schema.xml`;
@@ -154,7 +171,7 @@ DB_PASSWORD=magento dev/run-install-test.sh 2.4.9 php8.4
 
 The script empties the database it's given.
 
-When a new Magento patch release comes out, update the versions in `unit.yml`, `install.yml` and the commands above.
+When a new Magento patch release comes out, update the versions in `unit.yml`, `install.yml`, the [Supported versions](#supported-versions) table and the commands above.
 
 Every job is a required status check on `main`, identified by its exact name, for example `unit (Magento 2.4.7-p10, PHP 8.2)`. The names include the Magento and PHP versions. So when a PR changes the matrix, or renames or adds a job, the old names never report again and the PR can't merge. Once the PR's new checks have run, replace the required checks with the names from its latest commit (`main`'s other protection settings are kept):
 
