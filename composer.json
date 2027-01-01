@@ -38,14 +38,6 @@
             "/Test/"
         ]
     },
-    "extra": {
-        "map": [
-            [
-                "*",
-                "PayPossible/PaymentGateway"
-            ]
-        ]
-    },
     "require-dev": {
         "magento/magento-coding-standard": "^42",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
