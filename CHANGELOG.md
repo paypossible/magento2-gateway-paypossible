@@ -24,6 +24,12 @@
   (`extension_attributes.paypossible_order_id` on `GET /V1/orders/:id` and order searches). It was
   declared but never populated. It's read-only. The unused `Api\Data\OrderExtensionInterface` and
   `Model\OrderExtension` classes were removed.
+- `composer require paypossible/payment-gateway` no longer breaks the store. `composer.json`
+  declared an `extra.map`, so Magento's Composer installer also copied the module into
+  `app/code/PayPossible/PaymentGateway`. Magento then found it twice and every `bin/magento`
+  command failed with "Module 'PayPossible_PaymentGateway' … has been already defined". After
+  upgrading, delete `app/code/PayPossible/PaymentGateway` if it exists and you installed with
+  Composer; the module lives in `vendor/paypossible/payment-gateway`.
 
 ### Changed
 
