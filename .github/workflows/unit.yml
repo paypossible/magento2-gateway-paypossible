@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       # Each release line on the PHP versions Adobe supports for it. dev/run-unit-tests.sh picks the
-      # PHPUnit that release uses (9, 10 and 12). Keep in sync with the README.
+      # PHPUnit that release uses (9, 10 and 12). Keep in sync with install.yml and the README.
       matrix:
         include:
           - { magento: 2.4.7-p10, php: '8.2' }

@@ -115,8 +115,24 @@ GitHub Actions runs these checks on every pull request and on every push to `mai
 
 - **`static`** (`.github/workflows/static.yml`): `php -l` on PHP 8.2–8.5, then `composer validate --strict`, `phpcs`, `dev/check-dependencies.sh` and `shellcheck`. This job resolves dependencies from the Mage-OS mirror and ignores `composer.lock`, so it needs no Marketplace keys.
 - **`unit`** (`.github/workflows/unit.yml`): `dev/run-unit-tests.sh` on Magento 2.4.7-p10 (PHP 8.2 and 8.3), 2.4.8-p5 (PHP 8.3 and 8.4) and 2.4.9 (PHP 8.4 and 8.5).
+- **`install`** (`.github/workflows/install.yml`): `dev/run-install-test.sh` on the same Magento and PHP versions, with MariaDB and OpenSearch service containers. It installs the module into a real Magento project and runs:
+  - `setup:install`, `setup:upgrade` and `setup:db:status`;
+  - a check that `etc/db_schema_whitelist.json` matches `db_schema.xml`;
+  - `setup:di:compile` and `setup:static-content:deploy`;
+  - `paypossible:audit-orders --help`.
 
-When a new Magento patch release comes out, update the versions in `unit.yml` and in the commands above.
+To run the install test locally, start a database and OpenSearch, for example:
+
+```bash
+docker run -d --name magento-db -p 3306:3306 -e MARIADB_ROOT_PASSWORD=magento -e MARIADB_DATABASE=magento mariadb:11.8
+docker run -d --name magento-search -p 9200:9200 -e discovery.type=single-node -e DISABLE_SECURITY_PLUGIN=true \
+    -e DISABLE_INSTALL_DEMO_CONFIG=true opensearchproject/opensearch:3.10.1
+DB_PASSWORD=magento dev/run-install-test.sh 2.4.9 php8.4
+```
+
+The script empties the database it's given.
+
+When a new Magento patch release comes out, update the versions in `unit.yml`, `install.yml` and the commands above.
 
 To test the integration, enable Test Mode in the configuration and use the PayPossible staging environment.
 
