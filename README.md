@@ -63,6 +63,14 @@ as `approved`, for this merchant, for the lead created for the cart, and for the
 Lead and loan updates, and repeated deliveries of the same order, are acknowledged and ignored. Every
 decision is logged to `var/log/paypossible.log`.
 
+## Shipments
+
+PayPossible is told about a shipment once, for the whole order. So the module waits for the shipment
+that ships the last item of a PayPossible order: it asks PayPossible whether the order can ship,
+tells PayPossible it shipped, and then invoices the order. Earlier, partial shipments are saved as
+usual with an order comment, and aren't sent to PayPossible. If PayPossible doesn't accept the
+shipment, the admin sees why and the order isn't invoiced.
+
 ## Refunds
 
 PayPossible refunds an order once, in full. When a credit memo for a PayPossible order is saved, the

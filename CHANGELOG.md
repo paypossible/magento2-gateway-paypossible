@@ -40,6 +40,15 @@
   **Behaviour change:** refund part of a PayPossible order with PayPossible directly, not with a
   Magento credit memo. If PayPossible can't be reached, the credit memo is refused, so try again
   later. If PayPossible has no record of the order, the refund goes ahead in Magento with a warning.
+- A partial shipment of a PayPossible order no longer marks the whole order shipped at PayPossible,
+  and no longer invoices the whole order. PayPossible's ship call is for the whole order and can only
+  be made once, but every shipment made it. Now:
+  - a partial shipment saves normally and adds an order comment; PayPossible isn't told;
+  - the shipment that ships the last item asks PayPossible whether the order can ship, tells it the
+    order shipped, and invoices the order, as before;
+  - an order PayPossible already has as shipped (for example, shipped by 1.1.0 on an earlier partial
+    shipment) completes with a notice instead of "PayPossible did not accept the shipment".
+  **Behaviour change:** the merchant is paid by PayPossible when the last item ships, not the first.
 
 ### Changed
 

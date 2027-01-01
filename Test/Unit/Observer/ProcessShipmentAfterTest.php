@@ -27,6 +27,7 @@ use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 use PayPossible\PaymentGateway\Observer\ProcessShipmentAfter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
@@ -78,6 +79,16 @@ class ProcessShipmentAfterTest extends TestCase
     private $loadedOrder;
 
     /**
+     * @var array The PayPossible order the stubbed GET orders/:id/ returns.
+     */
+    private $payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => 'approved', 'actions' => ['ship' => true]];
+
+    /**
+     * @var \Exception|null What the stubbed GET orders/:id/ throws instead, if set.
+     */
+    private $lookupFailure;
+
+    /**
      * @var callable Builds the observer from the doubles the test has chosen.
      */
     private $makeObserver;
@@ -91,7 +102,7 @@ class ProcessShipmentAfterTest extends TestCase
     {
         // Stubs by default. A test that sets expectations on one replaces it with a mock first, using the stub*()
         // helpers to keep the behaviour configured here.
-        $this->client = $this->createStub(Client::class);
+        $this->client = $this->stubClient($this->createStub(Client::class));
         $this->messageManager = $this->createStub(ManagerInterface::class);
         $this->logger = $this->createStub(LoggerInterface::class);
         $this->invoiceSender = $this->createStub(InvoiceSender::class);
@@ -130,6 +141,23 @@ class ProcessShipmentAfterTest extends TestCase
     private function observer(): ProcessShipmentAfter
     {
         return $this->observer ??= ($this->makeObserver)();
+    }
+
+    /**
+     * Make getOrder() answer with $payPossibleOrder, or throw $lookupFailure.
+     *
+     * @param Client $client
+     * @return Client
+     */
+    private function stubClient(Client $client): Client
+    {
+        $client->method('getOrder')->willReturnCallback(function () {
+            if ($this->lookupFailure !== null) {
+                throw $this->lookupFailure;
+            }
+            return $this->payPossibleOrder;
+        });
+        return $client;
     }
 
     /**
@@ -185,6 +213,8 @@ class ProcessShipmentAfterTest extends TestCase
                 ->onlyMethods(['getOrder', 'register', 'save'])
                 ->getMock()
         );
+        $this->client->expects($this->once())->method('getOrder')->with(self::PP_ORDER_ID)
+            ->willReturn($this->payPossibleOrder);
         $this->client->expects($this->once())->method('shipOrder')
             ->with(self::PP_ORDER_ID, ['items' => []])
             ->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'shipped']);
@@ -224,13 +254,178 @@ class ProcessShipmentAfterTest extends TestCase
         $this->observer()->execute($this->createEvent());
     }
 
-    public function testUnsafeStoredOrderIdLeavesOrderUninvoiced(): void
+    /**
+     * @return array
+     */
+    public static function lookupFailureProvider(): array
     {
+        return [
+            'server error' => [new ApiException('HTTP 500', 500, '{"detail":"Internal error."}'), 'Internal error.'],
+            'unknown order' => [new ApiException('HTTP 404', 404, '{"detail":"Not found."}'), 'Not found.'],
+            'transport error' => [new ApiException('GET orders/ failed: timeout', 0), 'timeout'],
+            'unsafe stored id' => [new \InvalidArgumentException('Refusing unsafe PayPossible id.'), 'unsafe'],
+        ];
+    }
+
+    /**
+     * @dataProvider lookupFailureProvider
+     */
+    #[DataProvider('lookupFailureProvider')]
+    public function testFailedLookupLeavesOrderUnshippedAndUninvoiced(\Exception $failure, string $reason): void
+    {
+        $this->client = $this->stubClient($this->createMock(Client::class));
+        $this->messageManager = $this->createMock(ManagerInterface::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->invoiceService = $this->stubInvoiceService($this->createMock(InvoiceService::class));
+        $this->lookupFailure = $failure;
+        $this->client->expects($this->never())->method('shipOrder');
+        $this->invoiceService->expects($this->never())->method('prepareInvoice');
+        $this->messageManager->expects($this->once())->method('addErrorMessage')
+            ->with($this->callback(fn ($message) => str_contains((string) $message, $reason)));
+        $this->logger->expects($this->once())->method('error');
+
+        $this->observer()->execute($this->createEvent());
+    }
+
+    public function testPartialShipmentIsNotSentToPayPossibleOrInvoiced(): void
+    {
+        $this->client = $this->createMock(Client::class);
         $this->messageManager = $this->createMock(ManagerInterface::class);
         $this->invoiceService = $this->stubInvoiceService($this->createMock(InvoiceService::class));
-        $this->client->method('shipOrder')->willThrowException(new \InvalidArgumentException('unsafe'));
+        $shipmentOrder = $this->createMock(Order::class);
+        $shipmentOrder->method('canShip')->willReturn(true);
+        $this->client->expects($this->never())->method('getOrder');
+        $this->client->expects($this->never())->method('shipOrder');
         $this->invoiceService->expects($this->never())->method('prepareInvoice');
-        $this->messageManager->expects($this->once())->method('addErrorMessage');
+        $shipmentOrder->expects($this->once())->method('addCommentToStatusHistory')
+            ->with($this->callback(fn ($comment) => str_contains((string) $comment, 'when the last item ships')));
+        $this->messageManager->expects($this->once())->method('addNoticeMessage');
+        $this->messageManager->expects($this->never())->method('addErrorMessage');
+
+        $this->observer()->execute($this->createEvent($shipmentOrder));
+    }
+
+    /**
+     * Order items after Shipment::register() has added this shipment to qty_shipped.
+     *
+     * @return array
+     */
+    public static function shippedItemsProvider(): array
+    {
+        return [
+            'one of two units shipped' => [[['qty_ordered' => 2, 'qty_shipped' => 1]], true],
+            'all units shipped' => [[['qty_ordered' => 2, 'qty_shipped' => 2]], false],
+            'one of two lines shipped' => [
+                [['qty_ordered' => 1, 'qty_shipped' => 1], ['qty_ordered' => 1, 'qty_shipped' => 0]],
+                true,
+            ],
+            'physical line shipped, virtual line never ships' => [
+                [['qty_ordered' => 1, 'qty_shipped' => 1], ['qty_ordered' => 1, 'qty_shipped' => 0, 'is_virtual' => 1]],
+                false,
+            ],
+        ];
+    }
+
+    /**
+     * Core's real Order::canShip() decides, on the order the shipment was registered against.
+     *
+     * @dataProvider shippedItemsProvider
+     */
+    #[DataProvider('shippedItemsProvider')]
+    public function testOnlyTheShipmentThatCompletesTheOrderAsksPayPossible(array $items, bool $partial): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->client->expects($partial ? $this->never() : $this->once())->method('getOrder')
+            ->willReturn($this->payPossibleOrder);
+        $this->client->method('shipOrder')->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'shipped']);
+
+        $orderItems = array_map(function (array $data) {
+            $item = $this->partialStub(Order\Item::class);
+            $item->setData($data + ['product_type' => 'simple']);
+            return $item;
+        }, $items);
+        $shipmentOrder = $this->partialStub(Order::class, ['getAllItems', 'addCommentToStatusHistory']);
+        $shipmentOrder->method('getAllItems')->willReturn($orderItems);
+        $shipmentOrder->setData('state', Order::STATE_PROCESSING);
+
+        $this->observer()->execute($this->createEvent($shipmentOrder));
+    }
+
+    /**
+     * @return array
+     */
+    public static function alreadyShippedStatusProvider(): array
+    {
+        return [['shipped'], ['processing'], ['paid'], ['paid_merchant']];
+    }
+
+    /**
+     * An order 1.1.0 already shipped at PayPossible on an earlier partial shipment.
+     *
+     * @dataProvider alreadyShippedStatusProvider
+     */
+    #[DataProvider('alreadyShippedStatusProvider')]
+    public function testOrderAlreadyShippedAtPayPossibleIsNotShippedAgain(string $status): void
+    {
+        $this->client = $this->stubClient($this->createMock(Client::class));
+        $this->messageManager = $this->createMock(ManagerInterface::class);
+        $this->invoice = $this->stubInvoice($this->createMock(Invoice::class));
+        $this->payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => $status, 'actions' => ['ship' => false]];
+        $this->client->expects($this->never())->method('shipOrder');
+        $this->messageManager->expects($this->once())->method('addNoticeMessage')
+            ->with($this->callback(
+                fn ($message) => str_contains((string) $message, 'already has this order as shipped')
+            ));
+        $this->messageManager->expects($this->never())->method('addErrorMessage');
+        $this->invoice->expects($this->once())->method('register');
+
+        $this->observer()->execute($this->createEvent());
+    }
+
+    public function testOrderAlreadyShippedAtPayPossibleAndInvoicedIsLeftAlone(): void
+    {
+        $this->client = $this->stubClient($this->createMock(Client::class));
+        $this->invoiceService = $this->stubInvoiceService($this->createMock(InvoiceService::class));
+        $this->payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => 'shipped', 'actions' => ['ship' => false]];
+        $this->loadedOrder = $this->createLoadedOrder(self::PP_ORDER_ID, false);
+        $this->client->expects($this->never())->method('shipOrder');
+        $this->invoiceService->expects($this->never())->method('prepareInvoice');
+
+        $this->observer()->execute($this->createEvent());
+    }
+
+    /**
+     * @return array
+     */
+    public static function shipNotAllowedProvider(): array
+    {
+        // [PayPossible status, actions.ship, or null for no actions at all]
+        return [
+            'approved but ship not allowed' => ['approved', false],
+            'refunded' => ['refunded', false],
+            'cancelled' => ['cancelled', false],
+            'no actions' => ['approved', null],
+        ];
+    }
+
+    /**
+     * @dataProvider shipNotAllowedProvider
+     */
+    #[DataProvider('shipNotAllowedProvider')]
+    public function testShipPayPossibleDoesNotAllowIsReported(string $status, ?bool $ship): void
+    {
+        $payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => $status];
+        if ($ship !== null) {
+            $payPossibleOrder['actions'] = ['ship' => $ship];
+        }
+        $this->client = $this->stubClient($this->createMock(Client::class));
+        $this->messageManager = $this->createMock(ManagerInterface::class);
+        $this->invoiceService = $this->stubInvoiceService($this->createMock(InvoiceService::class));
+        $this->payPossibleOrder = $payPossibleOrder;
+        $this->client->expects($this->never())->method('shipOrder');
+        $this->invoiceService->expects($this->never())->method('prepareInvoice');
+        $this->messageManager->expects($this->once())->method('addErrorMessage')
+            ->with($this->callback(fn ($message) => str_contains((string) $message, sprintf('status "%s"', $status))));
 
         $this->observer()->execute($this->createEvent());
     }
@@ -263,11 +458,14 @@ class ProcessShipmentAfterTest extends TestCase
     }
 
     /**
+     * A shipment save event. By default the shipment completes the order: canShip() is false once it's registered.
+     *
+     * @param Order|null $shipmentOrder The order the shipment was registered against
      * @return Observer
      */
-    private function createEvent(): Observer
+    private function createEvent(?Order $shipmentOrder = null): Observer
     {
-        $shipmentOrder = $this->createStub(Order::class);
+        $shipmentOrder ??= $this->createStub(Order::class);
         $shipment = $this->createStub(Shipment::class);
         $shipment->method('getOrder')->willReturn($shipmentOrder);
         $shipment->method('getOrderId')->willReturn(7);
@@ -284,9 +482,10 @@ class ProcessShipmentAfterTest extends TestCase
      * An invoiceable order as returned by OrderFactory::create()->load().
      *
      * @param string|null $payPossibleOrderId
+     * @param bool $canInvoice
      * @return Order
      */
-    private function createLoadedOrder(?string $payPossibleOrderId): Order
+    private function createLoadedOrder(?string $payPossibleOrderId, bool $canInvoice = true): Order
     {
         $payment = $this->createStub(Payment::class);
         $order = $this->partialStub(
@@ -294,7 +493,7 @@ class ProcessShipmentAfterTest extends TestCase
             ['load', 'canInvoice', 'getPayment', 'save', 'addStatusHistoryComment', 'getBaseCurrency']
         );
         $order->method('load')->willReturnSelf();
-        $order->method('canInvoice')->willReturn(true);
+        $order->method('canInvoice')->willReturn($canInvoice);
         $order->method('getPayment')->willReturn($payment);
         $order->method('save')->willReturnSelf();
         $order->method('addStatusHistoryComment')->willReturnCallback(function () {
