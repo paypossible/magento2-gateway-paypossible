@@ -78,6 +78,7 @@ JSON
 "$php_binary" "$composer_bin" install --working-dir="$work_dir" --no-interaction --no-progress \
     --no-plugins --no-scripts --ignore-platform-req='ext-*' --ignore-platform-req='lib-*'
 
+# shellcheck disable=SC2016 # PHP code: the $variables are PHP's, not the shell's.
 "$php_binary" -r '
 $installed = json_decode(file_get_contents($argv[1]), true);
 foreach ($installed["packages"] ?? $installed as $package) {
