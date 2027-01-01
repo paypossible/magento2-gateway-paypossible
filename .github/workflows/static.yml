@@ -60,10 +60,19 @@ jobs:
 
       # composer.json and composer.lock point at repo.magento.com, which needs Marketplace keys (and fork PRs
       # get no secrets). Resolve the same constraints from the public Mage-OS mirror instead, ignoring the lock.
+      # Edited with PHP because `composer config --unset repositories.0` can't address an unnamed repository
+      # on Composer 2.9+, and does nothing without an error.
       - name: Use the Mage-OS mirror
         run: |
-          composer config --unset repositories.0
-          composer config repositories.mage-os composer https://mirror.mage-os.org/
+          php -r '
+          $composer = json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);
+          $composer["repositories"] = [["type" => "composer", "url" => "https://mirror.mage-os.org/"]];
+          file_put_contents("composer.json", json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+          '
+          if grep -q repo.magento.com composer.json; then
+            echo "repo.magento.com is still configured" >&2
+            exit 1
+          fi
 
       - name: Get Composer cache directory
         id: composer-cache
@@ -74,7 +83,12 @@ jobs:
           key: composer-static-${{ hashFiles('composer.json') }}
           restore-keys: composer-static-
 
+      # Composer's policy blocking (advisories, cooldown) rejects some of Magento's own requirements; see
+      # dev/run-unit-tests.sh. These dependencies are only used to run the checks below.
       - name: Install dependencies
+        env:
+          COMPOSER_NO_BLOCKING: 1
+          COMPOSER_NO_SECURITY_BLOCKING: 1
         run: composer update --no-interaction --no-progress --prefer-dist
 
       - name: Coding standard
