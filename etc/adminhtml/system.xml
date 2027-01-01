@@ -70,9 +70,10 @@
                     <validate>required-entry</validate>
                 </field>
 
-                <field id="sandbox_mode" translate="label" type="select" sortOrder="113" showInDefault="1" showInWebsite="1" showInStore="0">
+                <field id="sandbox_mode" translate="label comment" type="select" sortOrder="113" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Test Mode</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Yes (the default) sends customers to PayPossible's staging environment. Set to No to go live.</comment>
                 </field>
 
                 <field id="sandbox_domain" translate="label" type="text" sortOrder="114" showInDefault="1" showInWebsite="1" showInStore="0">

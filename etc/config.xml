@@ -15,13 +15,7 @@
         	<paypossible>
                 <active>0</active>
             	<title>Check My Payment Options (Financing, Leasing)</title>
-                <merchant_name>webkul</merchant_name>
-                <merchant_address>18th street</merchant_address>
-                <merchant_city>San Francisco</merchant_city>
-                <merchant_state>CA</merchant_state>
-                <merchant_postal_code>123456</merchant_postal_code>
-                <merchant_email>test@test.com</merchant_email>
-                <merchant_phone>1234567890</merchant_phone>
+                <!-- No merchant_* defaults: they're sent to PayPossible, so only the merchant's own may be used. -->
                 <payment_action>authorize</payment_action>
                 <model>PayPossible\PaymentGateway\Model\PaymentMethod</model>
                 <sandbox_mode>1</sandbox_mode>

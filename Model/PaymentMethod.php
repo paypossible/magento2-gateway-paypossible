@@ -11,7 +11,7 @@
 namespace PayPossible\PaymentGateway\Model;
 
 /**
- * Pay In Store payment method model
+ * PayPossible financing and leasing payment method.
  */
 class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
 {
@@ -24,6 +24,14 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
      * @var string
      */
     protected $_code = 'paypossible';
+
+    /**
+     * Not offered when an admin creates an order: the shopper applies with PayPossible during the storefront checkout,
+     * so an admin-created order would have no application. AbstractMethod reads this property, not can_use_internal.
+     *
+     * @var bool
+     */
+    protected $_canUseInternal = false;
 
     /**
      * Authorizes specified amount.

@@ -49,6 +49,15 @@
   - an order PayPossible already has as shipped (for example, shipped by 1.1.0 on an earlier partial
     shipment) completes with a notice instead of "PayPossible did not accept the shipment".
   **Behaviour change:** the merchant is paid by PayPossible when the last item ships, not the first.
+- PayPossible is no longer offered when an admin creates an order. Such an order was placed with no
+  PayPossible application. The method is still offered in the storefront checkout.
+- The module no longer ships placeholder merchant details (`webkul`, `18th street`, `San Francisco`,
+  `CA`, `123456`, `test@test.com`, `1234567890`) as configuration defaults. They were sent to
+  PayPossible with ship, cancel and refund requests when a merchant hadn't entered their own.
+  **Upgrade note:** if you saved the PayPossible settings without changing those prefilled values,
+  they are stored in your configuration. Check Merchant Name, Address, City, State, Postal Code,
+  Email Address and Phone Number under Stores > Configuration > Sales > Payment Methods >
+  PayPossible Payment, and enter your own details.
 
 ### Changed
 
