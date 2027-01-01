@@ -134,6 +134,18 @@ The script empties the database it's given.
 
 When a new Magento patch release comes out, update the versions in `unit.yml`, `install.yml` and the commands above.
 
+Every job is a required status check on `main`, identified by its exact name, for example `unit (Magento 2.4.7-p10, PHP 8.2)`. The names include the Magento and PHP versions. So when a PR changes the matrix, or renames or adds a job, the old names never report again and the PR can't merge. Once the PR's new checks have run, replace the required checks with the names from its latest commit (`main`'s other protection settings are kept):
+
+```bash
+repo=paypossible/magento2-gateway-paypossible
+sha=$(gh pr view <number> --json headRefOid --jq .headRefOid)
+gh api "repos/$repo/commits/$sha/check-runs" --paginate --jq '.check_runs[].name' | sort -u \
+  | jq -R '{context: ., app_id: 15368}' | jq -s '{strict: false, checks: .}' \
+  | gh api -X PATCH "repos/$repo/branches/main/protection/required_status_checks" --input -
+```
+
+`15368` is the GitHub Actions app, so only Actions can satisfy these checks. Changing branch protection needs admin access to the repository.
+
 To test the integration, enable Test Mode in the configuration and use the PayPossible staging environment.
 
 ## Uninstall
