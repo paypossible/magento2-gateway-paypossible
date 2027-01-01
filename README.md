@@ -8,7 +8,7 @@
 - Configurable in Magento's admin panel with options for test mode, merchant ID, and custom API tokens.
 - Redirects customers to PayPossible's secure payment page for completing the checkout.
 - Handles callback responses to update order status automatically.
-- Supports full order lifecycle operations such as capturing, voiding, and refunding orders.
+- Tells PayPossible when an order ships, is cancelled from the admin order page, or is refunded in full.
 
 ## Requirements
 
@@ -62,6 +62,20 @@ API, using the merchant token. It places the Magento order only when PayPossible
 as `approved`, for this merchant, for the lead created for the cart, and for the cart's current total.
 Lead and loan updates, and repeated deliveries of the same order, are acknowledged and ignored. Every
 decision is logged to `var/log/paypossible.log`.
+
+## Refunds
+
+PayPossible refunds an order once, in full. When a credit memo for a PayPossible order is saved, the
+module asks PayPossible to refund the whole order. To keep the two systems in step, a credit memo on
+a PayPossible order is refused before it's saved unless:
+
+- it is the order's first refund;
+- it refunds everything paid: every item, all shipping and no adjustment fee;
+- PayPossible reports the order as refundable.
+
+The admin sees the reason. Refund part of an order with PayPossible directly. If PayPossible can't
+be reached, the credit memo is refused; try again later. If PayPossible has no record of the order,
+the credit memo is saved with a warning.
 
 ## Auditing Orders
 

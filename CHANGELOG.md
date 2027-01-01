@@ -30,6 +30,16 @@
   command failed with "Module 'PayPossible_PaymentGateway' … has been already defined". After
   upgrading, delete `app/code/PayPossible/PaymentGateway` if it exists and you installed with
   Composer; the module lives in `vendor/paypossible/payment-gateway`.
+- A partial credit memo on a PayPossible order no longer refunds the whole order at PayPossible.
+  PayPossible only refunds an order once, in full, but every credit memo asked it to. Now a credit
+  memo on a PayPossible order is refused, before anything is saved, unless all of these are true:
+  - it is the order's first refund;
+  - it refunds everything paid: every item, all shipping and no adjustment fee;
+  - PayPossible reports the order as refundable.
+  This applies to admin credit memos and to the creditmemo, order and invoice refund REST APIs.
+  **Behaviour change:** refund part of a PayPossible order with PayPossible directly, not with a
+  Magento credit memo. If PayPossible can't be reached, the credit memo is refused, so try again
+  later. If PayPossible has no record of the order, the refund goes ahead in Magento with a warning.
 
 ### Changed
 

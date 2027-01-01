@@ -17,6 +17,10 @@ use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 
 /**
  * On credit memo, ask PayPossible to refund the order and tell the admin when it doesn't.
+ *
+ * PayPossible refunds the whole order. Plugin\RefundAdapterPlugin refuses any credit memo that isn't the order's
+ * first, full refund, or that PayPossible doesn't allow, before it is saved, so this only sees refunds PayPossible
+ * should accept.
  */
 class ProcessCreditMemoAfter implements ObserverInterface
 {

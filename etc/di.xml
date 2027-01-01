@@ -60,9 +60,19 @@
             <argument name="logger" xsi:type="object">PayPossiblePaymentGatewayLogger</argument>
         </arguments>
     </type>
+    <type name="PayPossible\PaymentGateway\Plugin\RefundAdapterPlugin">
+        <arguments>
+            <argument name="logger" xsi:type="object">PayPossiblePaymentGatewayLogger</argument>
+        </arguments>
+    </type>
 
     <type name="Magento\Sales\Api\OrderRepositoryInterface">
         <plugin name="paypossible_order_id_attribute" type="PayPossible\PaymentGateway\Plugin\OrderRepositoryPlugin" />
+    </type>
+
+    <!-- PayPossible refunds an order once, in full: refuse other credit memos before they are saved (#45). -->
+    <type name="Magento\Sales\Model\Order\RefundAdapterInterface">
+        <plugin name="paypossible_full_refund_only" type="PayPossible\PaymentGateway\Plugin\RefundAdapterPlugin" />
     </type>
 
     <preference for="Magento\Sales\Controller\Adminhtml\Order\Cancel" type="PayPossible\PaymentGateway\Controller\Adminhtml\Order\Cancel"/>
