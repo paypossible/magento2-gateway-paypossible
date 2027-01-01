@@ -80,9 +80,5 @@
             <argument name="auditor" xsi:type="object">PayPossible\PaymentGateway\Model\OrderAuditor\Proxy</argument>
         </arguments>
     </type>
-    <!-- TEMPORARY (CI negative check for #30): a plugin class that doesn't exist. Reverted before review. -->
-    <type name="Magento\Sales\Model\Order">
-        <plugin name="paypossible_ci_broken" type="PayPossible\PaymentGateway\Plugin\DoesNotExist"/>
-    </type>
 
 </config>
