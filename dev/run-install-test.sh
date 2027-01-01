@@ -46,7 +46,7 @@ composer() {
     "$php_binary" "$composer_bin" --working-dir="$work_dir" --no-interaction "$@"
 }
 magento() {
-    echo "==> bin/magento $*"
+    echo "==> bin/magento $*" >&2
     "$php_binary" -d memory_limit=-1 "$work_dir/bin/magento" "$@"
 }
 
@@ -100,9 +100,10 @@ magento setup:install \
     --use-rewrites=1 \
     --cleanup-database
 
+# Prints "PayPossible_PaymentGateway : Module is enabled" (or "... is disabled").
 status="$(magento module:status PayPossible_PaymentGateway)"
 echo "$status"
-if [ "$status" != "Module is enabled" ]; then
+if [[ "$status" != *": Module is enabled" ]]; then
     echo "PayPossible_PaymentGateway is not enabled after setup:install." >&2
     exit 1
 fi
