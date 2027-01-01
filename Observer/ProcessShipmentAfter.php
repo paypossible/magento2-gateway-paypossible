@@ -17,7 +17,12 @@ use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 
 /**
- * On shipment, tell PayPossible the order shipped and, only once it confirms, invoice the order.
+ * When the shipment that completes an order is saved, tell PayPossible the order shipped and, once it confirms,
+ * invoice the order.
+ *
+ * PayPossible's ship call is for the whole order and can only be made once. So partial shipments don't reach
+ * PayPossible: the order gets a comment, and the shipment that ships the last item tells PayPossible (#46). The #47
+ * redesign moves this onto an online capture.
  */
 class ProcessShipmentAfter implements ObserverInterface
 {
@@ -25,6 +30,11 @@ class ProcessShipmentAfter implements ObserverInterface
      * Status PayPossible reports once it has accepted the shipment.
      */
     private const SHIPPED = 'shipped';
+
+    /**
+     * Statuses of an order PayPossible already has as shipped, e.g. shipped by 1.1.0 on a partial shipment.
+     */
+    private const ALREADY_SHIPPED_STATUSES = ['shipped', 'processing', 'paid', 'paid_merchant'];
 
     /**
      * @var \Psr\Log\LoggerInterface
@@ -117,7 +127,18 @@ class ProcessShipmentAfter implements ObserverInterface
         $order = $shipment->getOrder();
         $getOrderData = $this->orderFactory->create()->load($shipment->getOrderId());
         $paypossibleOrderId = (string) $getOrderData->getPaypossibleOrderId();
-        if ($paypossibleOrderId === '' || !$this->notifyShipped($paypossibleOrderId, $order)) {
+        if ($paypossibleOrderId === '') {
+            return $this;
+        }
+
+        // Shipment::register() has already added this shipment to the order's items, but the order itself is saved
+        // after the shipment, so ask the shipment's order rather than the one just loaded from the database.
+        if ($order->canShip()) {
+            $this->notePartialShipment($order);
+            return $this;
+        }
+
+        if (!$this->shipAtPayPossible($paypossibleOrderId, $order)) {
             return $this;
         }
 
@@ -139,6 +160,61 @@ class ProcessShipmentAfter implements ObserverInterface
         }
 
         return $this;
+    }
+
+    /**
+     * Record that PayPossible hasn't been told about a partial shipment.
+     *
+     * @param \Magento\Sales\Model\Order $order
+     * @return void
+     */
+    private function notePartialShipment($order): void
+    {
+        $note = __(
+            'Partially shipped. PayPossible will be told, and the order invoiced, when the last item ships.'
+        );
+        // Saved with the order, which Magento saves after the shipment.
+        $order->addCommentToStatusHistory($note);
+        $this->messageManager->addNoticeMessage($note);
+    }
+
+    /**
+     * Ask PayPossible whether the order can ship, and if so tell it the order shipped.
+     *
+     * @param string $paypossibleOrderId
+     * @param \Magento\Sales\Model\Order $order
+     * @return bool Whether PayPossible has the order as shipped, so it can be invoiced
+     */
+    private function shipAtPayPossible(string $paypossibleOrderId, $order): bool
+    {
+        try {
+            $paypossibleOrder = $this->client->getOrder($paypossibleOrderId);
+        } catch (\InvalidArgumentException $e) {
+            return $this->reportNotShipped($paypossibleOrderId, $e->getMessage());
+        } catch (ApiException $e) {
+            return $this->reportNotShipped(
+                $paypossibleOrderId,
+                $e->getDetail() ?? $e->getMessage(),
+                $e->getResponseBody()
+            );
+        }
+
+        if (($paypossibleOrder['actions']['ship'] ?? null) === true) {
+            return $this->notifyShipped($paypossibleOrderId, $order);
+        }
+
+        $status = (string) ($paypossibleOrder['status'] ?? '');
+        if (in_array($status, self::ALREADY_SHIPPED_STATUSES, true)) {
+            $this->messageManager->addNoticeMessage(__(
+                'PayPossible already has this order as shipped, so it was not told again.'
+            ));
+            return true;
+        }
+        return $this->reportNotShipped(
+            $paypossibleOrderId,
+            sprintf('PayPossible does not allow shipping this order (status "%s")', $status),
+            json_encode($paypossibleOrder)
+        );
     }
 
     /**
