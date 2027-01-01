@@ -1,0 +1,87 @@
+name: static
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: php -l (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+      - name: Lint PHP and templates
+        run: |
+          find . -path ./vendor -prune -o -type f \( -name '*.php' -o -name '*.phtml' \) -print0 \
+            | xargs -0 -n1 php -l
+
+  standards:
+    name: standards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # composer-require-checker 4.x needs PHP 8.4+.
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2, composer-require-checker:4.25.0
+
+      # Before composer.json is changed below, so the lock file's content hash is still checked.
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      # composer.json and composer.lock point at repo.magento.com, which needs Marketplace keys (and fork PRs
+      # get no secrets). Resolve the same constraints from the public Mage-OS mirror instead, ignoring the lock.
+      - name: Use the Mage-OS mirror
+        run: |
+          composer config --unset repositories.0
+          composer config repositories.mage-os composer https://mirror.mage-os.org/
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-static-${{ hashFiles('composer.json') }}
+          restore-keys: composer-static-
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Coding standard
+        run: vendor/bin/phpcs
+
+      - name: Declared dependencies
+        run: dev/check-dependencies.sh
+
+      - name: Shell scripts
+        run: shellcheck dev/*.sh

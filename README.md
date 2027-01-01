@@ -109,6 +109,15 @@ The script builds a scratch project from the public Mage-OS mirror, so no Magent
 
 On PHPUnit 12 (2.4.9) the script fails the run if any test creates a mock without configuring an expectation. Use `createStub()` for collaborators a test only reads from, `createMock()` only where it sets expectations, and the helpers in `Test/Unit/TestDoubleTrait.php` for partial doubles (`partialStub()`) and for building classes with stubbed dependencies (`newObject()`).
 
+### Continuous Integration
+
+GitHub Actions runs these checks on every pull request and on every push to `main`:
+
+- **`static`** (`.github/workflows/static.yml`): `php -l` on PHP 8.2–8.5, then `composer validate --strict`, `phpcs`, `dev/check-dependencies.sh` and `shellcheck`. This job resolves dependencies from the Mage-OS mirror and ignores `composer.lock`, so it needs no Marketplace keys.
+- **`unit`** (`.github/workflows/unit.yml`): `dev/run-unit-tests.sh` on Magento 2.4.7-p10 (PHP 8.2 and 8.3), 2.4.8-p5 (PHP 8.3 and 8.4) and 2.4.9 (PHP 8.4 and 8.5).
+
+When a new Magento patch release comes out, update the versions in `unit.yml` and in the commands above.
+
 To test the integration, enable Test Mode in the configuration and use the PayPossible staging environment.
 
 ## Uninstall
