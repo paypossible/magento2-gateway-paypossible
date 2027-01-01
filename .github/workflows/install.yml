@@ -1,0 +1,88 @@
+name: install
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  install:
+    name: install (Magento ${{ matrix.magento }}, PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # Same Magento and PHP cells as unit.yml, each with the MariaDB and OpenSearch versions its release
+      # line supports. Keep in sync with unit.yml and the README.
+      matrix:
+        include:
+          - { magento: 2.4.7-p10, php: '8.2', mariadb: '10.11', opensearch: '2.19.9' }
+          - { magento: 2.4.7-p10, php: '8.3', mariadb: '10.11', opensearch: '2.19.9' }
+          - { magento: 2.4.8-p5, php: '8.3', mariadb: '11.4', opensearch: '3.10.1' }
+          - { magento: 2.4.8-p5, php: '8.4', mariadb: '11.4', opensearch: '3.10.1' }
+          - { magento: 2.4.9, php: '8.4', mariadb: '11.8', opensearch: '3.10.1' }
+          - { magento: 2.4.9, php: '8.5', mariadb: '11.8', opensearch: '3.10.1' }
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: magento
+          MARIADB_DATABASE: magento
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+      opensearch:
+        image: opensearchproject/opensearch:${{ matrix.opensearch }}
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ['9200:9200']
+        options: >-
+          --health-cmd="curl -fs http://localhost:9200/_cluster/health"
+          --health-interval=5s --health-timeout=5s --health-retries=40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+          # Magento's required extensions (magento/product-community-edition's ext-* requirements).
+          extensions: bcmath, ctype, curl, dom, fileinfo, ftp, gd, hash, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
+          ini-values: memory_limit=-1
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-install-${{ matrix.magento }}-php${{ matrix.php }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-install-${{ matrix.magento }}-php${{ matrix.php }}-
+
+      - name: Install the module into Magento
+        env:
+          WORK_DIR: ${{ runner.temp }}/magento
+          DB_HOST: 127.0.0.1
+          DB_NAME: magento
+          DB_USER: root
+          DB_PASSWORD: magento
+          SEARCH_HOST: 127.0.0.1
+          SEARCH_PORT: '9200'
+        run: dev/run-install-test.sh "${{ matrix.magento }}" php
