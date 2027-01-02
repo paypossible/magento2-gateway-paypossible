@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2027-01-01
+
+This release adds Magento 2.4.9 and PHP 8.4–8.5 support and fixes a Composer install that broke
+the store. It also stops partial refunds and partial shipments from being sent to PayPossible as
+whole-order ones. **Read "After upgrading"**: refunds and shipments of PayPossible orders now
+behave differently.
 
 ### Security
 
@@ -8,6 +13,25 @@
   Orders > Actions > Cancel** permission (`Magento_Sales::cancel`), as Magento's own action does.
   Before, any admin role that could view orders could cancel one by sending the request directly,
   even though the Cancel button was hidden. It also accepts only POST requests again, like core.
+
+### After upgrading
+
+1. If you installed with Composer and `app/code/PayPossible/PaymentGateway` exists, delete it. The
+   module lives in `vendor/paypossible/payment-gateway`; the copy in `app/code` makes every
+   `bin/magento` command fail (see Fixed).
+2. Run `bin/magento setup:upgrade` and `bin/magento setup:di:compile`.
+3. Check your merchant details under Stores > Configuration > Sales > Payment Methods >
+   PayPossible Payment. If Merchant Name, Address, City, State, Postal Code, Email Address or Phone
+   Number still shows a placeholder (`webkul`, `18th street`, `San Francisco`, `CA`, `123456`,
+   `test@test.com`, `1234567890`), enter your own.
+4. Tell the staff who ship and refund orders:
+   - Refund part of a PayPossible order with PayPossible directly. Magento now refuses a partial
+     credit memo on a PayPossible order.
+   - PayPossible is told about a shipment, and the order is invoiced, only when the last item
+     ships. The merchant is paid then, not on the first shipment.
+   - PayPossible can't be chosen when creating an order in the admin.
+5. If you're upgrading from 1.0.0, also follow the 1.1.0 steps below, including rotating your
+   API token and running `bin/magento paypossible:audit-orders`.
 
 ### Fixed
 
@@ -27,15 +51,15 @@
 - `composer require paypossible/payment-gateway` no longer breaks the store. `composer.json`
   declared an `extra.map`, so Magento's Composer installer also copied the module into
   `app/code/PayPossible/PaymentGateway`. Magento then found it twice and every `bin/magento`
-  command failed with "Module 'PayPossible_PaymentGateway' … has been already defined". After
-  upgrading, delete `app/code/PayPossible/PaymentGateway` if it exists and you installed with
-  Composer; the module lives in `vendor/paypossible/payment-gateway`.
+  command failed with "Module 'PayPossible_PaymentGateway' … has been already defined". See step 1
+  of "After upgrading".
 - A partial credit memo on a PayPossible order no longer refunds the whole order at PayPossible.
   PayPossible only refunds an order once, in full, but every credit memo asked it to. Now a credit
   memo on a PayPossible order is refused, before anything is saved, unless all of these are true:
   - it is the order's first refund;
   - it refunds everything paid: every item, all shipping and no adjustment fee;
   - PayPossible reports the order as refundable.
+
   This applies to admin credit memos and to the creditmemo, order and invoice refund REST APIs.
   **Behaviour change:** refund part of a PayPossible order with PayPossible directly, not with a
   Magento credit memo. If PayPossible can't be reached, the credit memo is refused, so try again
@@ -48,16 +72,15 @@
     order shipped, and invoices the order, as before;
   - an order PayPossible already has as shipped (for example, shipped by 1.1.0 on an earlier partial
     shipment) completes with a notice instead of "PayPossible did not accept the shipment".
+
   **Behaviour change:** the merchant is paid by PayPossible when the last item ships, not the first.
 - PayPossible is no longer offered when an admin creates an order. Such an order was placed with no
   PayPossible application. The method is still offered in the storefront checkout.
 - The module no longer ships placeholder merchant details (`webkul`, `18th street`, `San Francisco`,
   `CA`, `123456`, `test@test.com`, `1234567890`) as configuration defaults. They were sent to
   PayPossible with ship, cancel and refund requests when a merchant hadn't entered their own.
-  **Upgrade note:** if you saved the PayPossible settings without changing those prefilled values,
-  they are stored in your configuration. Check Merchant Name, Address, City, State, Postal Code,
-  Email Address and Phone Number under Stores > Configuration > Sales > Payment Methods >
-  PayPossible Payment, and enter your own details.
+  If you saved the PayPossible settings without changing those prefilled values, they are stored in
+  your configuration; see step 3 of "After upgrading".
 
 ### Changed
 
