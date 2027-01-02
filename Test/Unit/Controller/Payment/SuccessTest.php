@@ -12,6 +12,7 @@ namespace PayPossible\PaymentGateway\Test\Unit\Controller\Payment;
 
 use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\Request\Http as HttpRequest;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use PayPossible\PaymentGateway\Controller\Payment\Success;
@@ -151,6 +152,17 @@ class SuccessTest extends TestCase
     public function testMalformedBodyIsRejectedWithoutProcessing(string $body): void
     {
         $this->request->method('getContent')->willReturn($body);
+        $this->processor->expects($this->never())->method('process');
+
+        $this->controller()->execute();
+
+        $this->assertSame(400, $this->responseCode);
+    }
+
+    public function testNonHttpRequestIsRejectedWithoutProcessing(): void
+    {
+        // Only an HTTP request has a body to read; anything else is treated as an empty one.
+        $this->request = $this->createStub(RequestInterface::class);
         $this->processor->expects($this->never())->method('process');
 
         $this->controller()->execute();

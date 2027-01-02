@@ -27,7 +27,7 @@ class CartBuilder
      * Build the cart payload.
      *
      * @param Quote $quote
-     * @return array
+     * @return array<string,mixed>
      * @throws LocalizedException When the quote can't be represented exactly as a PayPossible cart
      */
     public function build(Quote $quote): array
@@ -79,7 +79,7 @@ class CartBuilder
      *
      * @param Item $item
      * @param int $rowCents
-     * @return array
+     * @return array<string,mixed>
      */
     private function buildLine(Item $item, int $rowCents): array
     {

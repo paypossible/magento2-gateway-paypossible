@@ -93,10 +93,10 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     }
 
     /**
-     * Function to get Config Data.
+     * Get a payment/paypossible/* config value for the current store. The merchant id and token are decrypted.
      *
-     * @param bool $field
-     * @return string
+     * @param string|false $field Field name under payment/paypossible
+     * @return mixed The config value, or null when no field is given
      */
     public function getConfigValue($field = false)
     {
@@ -115,14 +115,14 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
                   );
             }
         } else {
-            return;
+            return null;
         }
     }
 
     /**
-     * GetIsActive check if payment method active.
+     * Get the PayPossible host for the configured mode: the test domain in test mode, else the live domain.
      *
-     * @return bool
+     * @return string|null
      */
     public function getApiUrl()
     {
@@ -142,7 +142,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      */
     public function getIsActive()
     {
-        return $this->getConfigValue('active');
+        return (bool) $this->getConfigValue('active');
     }
 
     /**

@@ -42,7 +42,9 @@
         "magento/magento-coding-standard": "^42",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
         "magento/php-compatibility-fork": "^0.1.0",
-        "phpunit/phpunit": "^9.6 || ^10.5 || ^12.0"
+        "phpunit/phpunit": "^9.6 || ^10.5 || ^12.0",
+        "phpstan/phpstan": "2.4.1",
+        "bitexpert/phpstan-magento": "0.45.0"
     },
     "config": {
         "platform": {

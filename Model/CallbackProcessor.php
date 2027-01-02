@@ -114,7 +114,7 @@ class CallbackProcessor
     /**
      * Process one webhook body.
      *
-     * @param array $payload Decoded webhook body: {type, id, status}
+     * @param array<string,mixed> $payload Decoded webhook body: {type, id, status}
      * @return string One of the RESULT_* constants
      * @throws \Exception When placing a verified order fails (e.g. an item is out of stock)
      */
@@ -160,7 +160,7 @@ class CallbackProcessor
     /**
      * Check what PayPossible says about the order, independent of any quote.
      *
-     * @param array $order API order
+     * @param array<string,mixed> $order API order
      * @param string $requestedId The id the webhook named
      * @return string|null Why the order must not be placed, or null when it may be
      */
@@ -185,7 +185,7 @@ class CallbackProcessor
     /**
      * Read $order[$key]['id'] as a string, or '' when absent or not an object.
      *
-     * @param array $order
+     * @param array<string,mixed> $order
      * @param string $key
      * @return string
      */
@@ -204,14 +204,18 @@ class CallbackProcessor
     private function findQuotesForLead(string $leadId): array
     {
         $criteria = $this->searchCriteriaBuilder->addFilter('paypossible_lead_id', $leadId)->create();
-        return array_values($this->quoteRepository->getList($criteria)->getItems());
+        // The quote repository returns Quote models; the filter narrows CartInterface to them.
+        return array_values(array_filter(
+            $this->quoteRepository->getList($criteria)->getItems(),
+            static fn ($quote) => $quote instanceof Quote
+        ));
     }
 
     /**
      * Place the order for the quote unless another delivery of this webhook already has, or is doing so now.
      *
      * @param Quote $quote
-     * @param array $order API order, already checked
+     * @param array<string,mixed> $order API order, already checked
      * @return string
      * @throws \Exception
      */
@@ -251,7 +255,7 @@ class CallbackProcessor
      * Check the financed amount against the quote, then submit it.
      *
      * @param Quote $quote
-     * @param array $order API order, already checked
+     * @param array<string,mixed> $order API order, already checked
      * @return string
      * @throws \Exception
      */

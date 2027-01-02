@@ -36,7 +36,7 @@ class GetCart extends Action
     protected $_jsonResultFactory;
 
     /**
-     * @var eventManager
+     * @var \Magento\Framework\Event\ManagerInterface
      */
     protected $_eventManager;
 
@@ -171,7 +171,7 @@ class GetCart extends Action
      *
      * @param Quote $quote
      * @param string|null $email
-     * @return array The created lead, with a non-empty id and app_url
+     * @return array<string,mixed> The created lead, with a non-empty id and app_url
      * @throws ApiException
      * @throws LocalizedException
      */
@@ -217,7 +217,7 @@ class GetCart extends Action
      * @param Quote $quote
      * @param string $cartUrl
      * @param string|null $email
-     * @return array
+     * @return array<string,mixed>
      */
     private function buildLead(Quote $quote, string $cartUrl, ?string $email): array
     {

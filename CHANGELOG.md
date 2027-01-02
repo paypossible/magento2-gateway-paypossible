@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The shipment and credit memo observers load and save orders, invoices, payments, capture transactions and order
+  comments through Magento's repositories instead of model `load()` and `save()`. Because the order repository caches
+  orders, the shipment that completes an order now records the PayPossible capture on the same order object Magento
+  saves, rather than on a second copy loaded from the database. Nothing else changes.
+- If the capture transaction for a shipment can't be built, the admin now sees an error and the order isn't invoiced.
+  Before, this stopped the shipment with a PHP error.
+
 ## 1.1.1 - 2027-01-01
 
 This release adds Magento 2.4.9 and PHP 8.4–8.5 support and fixes a Composer install that broke

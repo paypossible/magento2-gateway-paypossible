@@ -94,6 +94,10 @@ jobs:
       - name: Coding standard
         run: vendor/bin/phpcs
 
+      # Level, paths and baseline are in phpstan.neon.dist. The github format annotates the PR's changed lines.
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
+
       - name: Declared dependencies
         run: dev/check-dependencies.sh
 

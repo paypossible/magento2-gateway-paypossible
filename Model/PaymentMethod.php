@@ -34,14 +34,11 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
     protected $_canUseInternal = false;
 
     /**
-     * Authorizes specified amount.
+     * Authorizes specified amount. Nothing to do: PayPossible approved the financing before the order was placed.
      *
-     * @param InfoInterface $payment
-     * @param float         $amount
-     *
+     * @param \Magento\Payment\Model\InfoInterface $payment
+     * @param float $amount
      * @return $this
-     *
-     * @throws LocalizedException
      */
     public function authorize(\Magento\Payment\Model\InfoInterface $payment, $amount)
     {

@@ -1,0 +1,22 @@
+includes:
+    # Included directly rather than through phpstan/extension-installer, to avoid allowing another Composer plugin.
+    - vendor/bitexpert/phpstan-magento/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 6
+    paths:
+        - Console
+        - Controller
+        - Helper
+        - Model
+        - Observer
+        - Plugin
+        - Test
+        - registration.php
+    excludePaths:
+        analyse:
+            # Its stand-in for the generated OrderExtensionInterface implements only the PayPossible accessors. That
+            # matches the empty interface the unit-test generator creates, but PHPStan generates the interface with
+            # every module's extension attributes, and reports the missing methods as an error no baseline can ignore.
+            - Test/Unit/Plugin/OrderRepositoryPluginTest.php

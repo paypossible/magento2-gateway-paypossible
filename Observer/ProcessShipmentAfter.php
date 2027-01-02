@@ -12,6 +12,13 @@ namespace PayPossible\PaymentGateway\Observer;
 
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Sales\Api\InvoiceRepositoryInterface;
+use Magento\Sales\Api\OrderPaymentRepositoryInterface;
+use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Sales\Api\OrderStatusHistoryRepositoryInterface;
+use Magento\Sales\Api\TransactionRepositoryInterface;
+use Magento\Sales\Model\Order;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
@@ -62,9 +69,29 @@ class ProcessShipmentAfter implements ObserverInterface
     private $transactionBuilder;
 
     /**
-     * @var \Magento\Sales\Model\OrderFactory
+     * @var OrderRepositoryInterface
      */
-    private $orderFactory;
+    private $orderRepository;
+
+    /**
+     * @var InvoiceRepositoryInterface
+     */
+    private $invoiceRepository;
+
+    /**
+     * @var OrderStatusHistoryRepositoryInterface
+     */
+    private $historyRepository;
+
+    /**
+     * @var OrderPaymentRepositoryInterface
+     */
+    private $paymentRepository;
+
+    /**
+     * @var TransactionRepositoryInterface
+     */
+    private $transactionRepository;
 
     /**
      * @var Client
@@ -89,8 +116,12 @@ class ProcessShipmentAfter implements ObserverInterface
      * @param \Magento\Sales\Model\Order\Email\Sender\InvoiceSender $invoiceEmailSender
      * @param \Magento\Framework\DB\Transaction $transaction
      * @param \Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface $transactionBuilder
-     * @param \Magento\Sales\Model\OrderFactory $orderFactory
+     * @param OrderRepositoryInterface $orderRepository
      * @param \Magento\Framework\Message\ManagerInterface $messageManager
+     * @param InvoiceRepositoryInterface $invoiceRepository
+     * @param OrderStatusHistoryRepositoryInterface $historyRepository
+     * @param OrderPaymentRepositoryInterface $paymentRepository
+     * @param TransactionRepositoryInterface $transactionRepository
      */
     public function __construct(
         \Psr\Log\LoggerInterface $logger,
@@ -100,8 +131,12 @@ class ProcessShipmentAfter implements ObserverInterface
         \Magento\Sales\Model\Order\Email\Sender\InvoiceSender $invoiceEmailSender,
         \Magento\Framework\DB\Transaction $transaction,
         \Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface $transactionBuilder,
-        \Magento\Sales\Model\OrderFactory $orderFactory,
-        \Magento\Framework\Message\ManagerInterface $messageManager
+        OrderRepositoryInterface $orderRepository,
+        \Magento\Framework\Message\ManagerInterface $messageManager,
+        InvoiceRepositoryInterface $invoiceRepository,
+        OrderStatusHistoryRepositoryInterface $historyRepository,
+        OrderPaymentRepositoryInterface $paymentRepository,
+        TransactionRepositoryInterface $transactionRepository
     ) {
         $this->logger = $logger;
         $this->client = $client;
@@ -110,8 +145,12 @@ class ProcessShipmentAfter implements ObserverInterface
         $this->_invoiceEmailSender = $invoiceEmailSender;
         $this->_transaction = $transaction;
         $this->transactionBuilder = $transactionBuilder;
-        $this->orderFactory = $orderFactory;
+        $this->orderRepository = $orderRepository;
         $this->messageManager = $messageManager;
+        $this->invoiceRepository = $invoiceRepository;
+        $this->historyRepository = $historyRepository;
+        $this->paymentRepository = $paymentRepository;
+        $this->transactionRepository = $transactionRepository;
     }
 
     /**
@@ -125,7 +164,11 @@ class ProcessShipmentAfter implements ObserverInterface
         $shipment = $observer->getEvent()->getShipment();
         /** @var \Magento\Sales\Model\Order $order */
         $order = $shipment->getOrder();
-        $getOrderData = $this->orderFactory->create()->load($shipment->getOrderId());
+        try {
+            $getOrderData = $this->loadOrder((int) $shipment->getOrderId());
+        } catch (NoSuchEntityException $e) {
+            return $this;
+        }
         $paypossibleOrderId = (string) $getOrderData->getPaypossibleOrderId();
         if ($paypossibleOrderId === '') {
             return $this;
@@ -289,16 +332,15 @@ class ProcessShipmentAfter implements ObserverInterface
         // isn't a gateway; offline stays correct if it becomes one.)
         $invoice->setRequestedCaptureCase(\Magento\Sales\Model\Order\Invoice::CAPTURE_OFFLINE);
         $invoice->register();
-        $invoice->save();
+        // Saved before the comment below, which quotes its id.
+        $this->invoiceRepository->save($invoice);
         $invoice->getOrder()->setIsInProcess(true);
-        //send notification code
-        $getOrderData->addStatusHistoryComment(
+        $history = $getOrderData->addStatusHistoryComment(
             __('Notified customer about invoice #%1.', $invoice->getId())
-        )
-        ->setIsCustomerNotified(true)
-        ->setState(\Magento\Sales\Model\Order::STATE_COMPLETE)
-        ->setStatus(\Magento\Sales\Model\Order::STATE_COMPLETE)
-        ->save();
+        );
+        $history->setIsCustomerNotified(1);
+        $history->setStatus(Order::STATE_COMPLETE);
+        $this->historyRepository->save($history);
         $transactionSave = $this->_transaction->addObject(
             $invoice
         )->addObject(
@@ -313,14 +355,14 @@ class ProcessShipmentAfter implements ObserverInterface
      *
      * @param int $orderId
      * @param string $paypossibleOrderId
-     * @return string The transaction id
-     * @throws LocalizedException When the order has no payment
+     * @return int The saved transaction's entity id
+     * @throws LocalizedException When the order has no payment, or the capture transaction couldn't be built
      */
     public function createTransaction($orderId, $paypossibleOrderId)
     {
-        $order = $this->orderFactory->create()->load($orderId);
+        $order = $this->loadOrder((int) $orderId);
         $payment = $order->getPayment();
-        if ($payment === null) {
+        if (!$payment instanceof \Magento\Sales\Model\Order\Payment) {
             // This used to call itself again, recursing forever.
             throw new LocalizedException(__('Order %1 has no payment to record the PayPossible capture on.', $orderId));
         }
@@ -353,13 +395,33 @@ class ProcessShipmentAfter implements ObserverInterface
         ->setFailSafe(true)
         //build method creates the transaction and returns the object
         ->build(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_CAPTURE);
+        if (!$transaction instanceof \Magento\Sales\Model\Order\Payment\Transaction) {
+            throw new LocalizedException(__('The PayPossible capture could not be recorded on order %1.', $orderId));
+        }
 
         $payment->addTransactionCommentsToOrder(
             $transaction,
             $message
         );
-        $payment->save();
-        $order->save();
-        return $transaction->save()->getTransactionId();
+        $this->paymentRepository->save($payment);
+        $this->orderRepository->save($order);
+        return $this->transactionRepository->save($transaction)->getTransactionId();
+    }
+
+    /**
+     * Load an order through the repository.
+     *
+     * @param int $orderId
+     * @return Order
+     * @throws NoSuchEntityException When there is no such order
+     */
+    private function loadOrder(int $orderId): Order
+    {
+        $order = $this->orderRepository->get($orderId);
+        if (!$order instanceof Order) {
+            // Every OrderRepositoryInterface implementation in Magento returns the Order model.
+            throw new \LogicException(sprintf('Order %d was not loaded as %s.', $orderId, Order::class));
+        }
+        return $order;
     }
 }

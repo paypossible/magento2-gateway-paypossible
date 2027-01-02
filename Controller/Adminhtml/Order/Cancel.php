@@ -101,7 +101,7 @@ class Cancel extends \Magento\Sales\Controller\Adminhtml\Order implements HttpPo
     /**
      * Cancel order
      *
-     * @return \Magento\Backend\Model\View\Result\Redirect
+     * @return \Magento\Framework\Controller\Result\Redirect
      */
     public function execute()
     {
@@ -112,7 +112,8 @@ class Cancel extends \Magento\Sales\Controller\Adminhtml\Order implements HttpPo
         }
         // Once only: _initOrder() registers the order, and registering it twice throws.
         $order = $this->_initOrder();
-        if (!$order) {
+        // _initOrder() returns false when there's no such order, otherwise the repository's Order model.
+        if (!$order instanceof \Magento\Sales\Model\Order) {
             return $resultRedirect->setPath('sales/*/');
         }
 

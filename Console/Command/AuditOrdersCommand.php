@@ -79,6 +79,7 @@ class AuditOrdersCommand extends Command
             unset($e);
         }
 
+        /** @var \Magento\Sales\Model\Order[] $orders */
         $orders = array_values($this->orderCollectionFactory->create()
             ->addFieldToFilter('paypossible_order_id', ['notnull' => true])
             ->addFieldToFilter('paypossible_order_id', ['neq' => ''])
