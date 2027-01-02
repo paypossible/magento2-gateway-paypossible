@@ -122,7 +122,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     /**
      * Get the PayPossible host for the configured mode: the test domain in test mode, else the live domain.
      *
-     * @return int
+     * @return string|null
      */
     public function getApiUrl()
     {
