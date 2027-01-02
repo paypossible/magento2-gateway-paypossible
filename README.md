@@ -59,7 +59,7 @@ php bin/magento cache:flush
 1. Navigate to the Magento admin panel.
 2. Go to Stores > Configuration > Sales > Payment Methods.
 3. Under the PayPossible Payment section, configure the following options:
-    - **Merchant ID:** Your PayPossible merchant ID.
+    - **Merchant ID:** Your PayPossible merchant code, the one in your merchant URL (`.../api/v1/merchants/<code>/`).
     - **Merchant Token:** Your PayPossible API token for authenticating requests.
     - **Merchant Name, Address, City, State, Postal Code, Email Address and Phone Number:** Your business details. They're required, and they're sent to PayPossible when an order ships, is cancelled or is refunded. The module ships no defaults for them.
     - **Test Mode:** Yes by default, which sends customers to PayPossible's staging environment. Set it to No to go live.

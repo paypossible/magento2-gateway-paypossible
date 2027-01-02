@@ -116,7 +116,9 @@ class OrderAuditorTest extends TestCase
 
     public function testOrderOnAnotherWebsiteIsCheckedWithThatWebsitesMerchant(): void
     {
-        $this->givenApiOrder(self::PP_ORDER_ID, ['merchant' => ['id' => 'merchant-2']]);
+        $this->givenApiOrder(self::PP_ORDER_ID, [
+            'merchant' => ['id' => '4d1efda3-0000-4440-81a1-76803a6ad8a2', 'code' => 'merchant-2'],
+        ]);
 
         $findings = $this->auditor()->audit([$this->createOrder('000000002', self::PP_ORDER_ID, null, 2)]);
 
@@ -181,7 +183,11 @@ class OrderAuditorTest extends TestCase
             'id that could alter the API path' => ['x/../../merchants/1', null, OrderAuditor::INVALID_ID],
             'never approved' => [self::PP_ORDER_ID, ['status' => 'sent'], OrderAuditor::NOT_APPROVED],
             'cancelled at PayPossible' => [self::PP_ORDER_ID, ['status' => 'cancelled'], OrderAuditor::CANCELLED],
-            'another merchant' => [self::PP_ORDER_ID, ['merchant' => ['id' => 'other']], OrderAuditor::OTHER_MERCHANT],
+            'another merchant' => [
+                self::PP_ORDER_ID,
+                ['merchant' => ['id' => '9f8e7d6c-0000-4000-8000-000000000000', 'code' => 'other']],
+                OrderAuditor::OTHER_MERCHANT,
+            ],
             'financed a different amount' => [self::PP_ORDER_ID, ['total' => '10.00'], OrderAuditor::TOTAL_MISMATCH],
             'financed another lead' => [
                 self::PP_ORDER_ID,
@@ -256,7 +262,8 @@ class OrderAuditorTest extends TestCase
         $this->apiOrders[$id] = array_merge([
             'id' => $id,
             'status' => 'approved',
-            'merchant' => ['id' => 'merchant-1'],
+            // The Merchant ID setting holds the code; the API's merchant.id is a UUID.
+            'merchant' => ['id' => '3c0dfda3-0000-4440-81a1-76803a6ad8a2', 'code' => 'merchant-1'],
             'lead' => ['id' => self::LEAD_ID],
             'total' => '95.79',
         ], $overrides);

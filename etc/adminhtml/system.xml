@@ -24,8 +24,9 @@
                     <label>Title</label>
                 </field>
 
-                <field id="merchant_id" translate="label" type="obscure" sortOrder="104" showInDefault="1" showInWebsite="1" showInStore="0">
+                <field id="merchant_id" translate="label comment" type="obscure" sortOrder="104" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Merchant ID</label>
+                    <comment>Your PayPossible merchant code, as in your merchant URL: .../api/v1/merchants/&lt;code&gt;/</comment>
                     <validate>required-entry</validate>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
                 </field>
