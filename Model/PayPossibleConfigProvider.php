@@ -17,12 +17,12 @@ use Magento\Payment\Helper\Data as PaymentHelper;
 class PayPossibleConfigProvider implements ConfigProviderInterface
 {
     /**
-     * @var string[]
+     * @var string
      */
     protected $_methodCode = PaymentMethod::METHOD_CODE;
 
     /**
-     * @var Magento\Payment\Helper\Data
+     * @var \Magento\Payment\Model\MethodInterface
      */
     protected $_method;
 
@@ -107,7 +107,7 @@ class PayPossibleConfigProvider implements ConfigProviderInterface
     /**
      * GetConfig function to return cofig data to payment renderer.
      *
-     * @return []
+     * @return array<string,mixed>
      */
     public function getConfig()
     {
@@ -121,7 +121,7 @@ class PayPossibleConfigProvider implements ConfigProviderInterface
          * This is serialized into window.checkoutConfig for every checkout visitor, so it
          * must never contain merchant credentials. API calls are made server-side only.
          *
-         * @var array
+         * @var array<string,mixed>
          */
         $config = [
             'payment' => [

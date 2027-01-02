@@ -49,8 +49,8 @@ class Client
     /**
      * Create a cart. Unauthenticated, as in the other PayPossible integrations.
      *
-     * @param array $cart
-     * @return array
+     * @param array<string,mixed> $cart
+     * @return array<string,mixed>
      * @throws ApiException
      */
     public function createCart(array $cart): array
@@ -61,8 +61,8 @@ class Client
     /**
      * Create a lead (application) for a cart.
      *
-     * @param array $lead
-     * @return array
+     * @param array<string,mixed> $lead
+     * @return array<string,mixed>
      * @throws ApiException
      */
     public function createLead(array $lead): array
@@ -74,7 +74,7 @@ class Client
      * Fetch an order as PayPossible sees it.
      *
      * @param string $orderId
-     * @return array
+     * @return array<string,mixed>
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
@@ -87,8 +87,8 @@ class Client
      * Tell PayPossible the order has shipped.
      *
      * @param string $orderId
-     * @param array $body
-     * @return array The order after the action
+     * @param array<string,mixed> $body
+     * @return array<string,mixed> The order after the action
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
@@ -101,8 +101,8 @@ class Client
      * Ask PayPossible to cancel the order.
      *
      * @param string $orderId
-     * @param array $body
-     * @return array The order after the action
+     * @param array<string,mixed> $body
+     * @return array<string,mixed> The order after the action
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
@@ -115,8 +115,8 @@ class Client
      * Ask PayPossible to refund the order. PayPossible refunds the order's full total.
      *
      * @param string $orderId
-     * @param array $body
-     * @return array The order after the action
+     * @param array<string,mixed> $body
+     * @return array<string,mixed> The order after the action
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
@@ -130,8 +130,8 @@ class Client
      *
      * @param string $orderId
      * @param string $action
-     * @param array $body
-     * @return array
+     * @param array<string,mixed> $body
+     * @return array<string,mixed>
      * @throws \InvalidArgumentException
      * @throws ApiException
      */
@@ -160,9 +160,9 @@ class Client
      *
      * @param string $method GET or POST
      * @param string $path Relative to /api/v1/
-     * @param array|null $body
+     * @param array<string,mixed>|null $body
      * @param bool $authenticate
-     * @return array
+     * @return array<string,mixed>
      * @throws ApiException
      */
     private function request(string $method, string $path, ?array $body = null, bool $authenticate = true): array

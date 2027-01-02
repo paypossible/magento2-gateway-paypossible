@@ -21,7 +21,7 @@ use Magento\Framework\App\Request\InvalidRequestException;
 class Cancel extends Action implements CsrfAwareActionInterface
 {
     /**
-     * @var array
+     * @var string[]
      */
     protected $_publicActions = ['cancel'];
 
@@ -64,7 +64,7 @@ class Cancel extends Action implements CsrfAwareActionInterface
      * Get csrf validation exception
      *
      * @param RequestInterface $request
-     * @return bool
+     * @return InvalidRequestException|null
      */
     public function createCsrfValidationException(RequestInterface $request): ?InvalidRequestException
     {

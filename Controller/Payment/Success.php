@@ -12,6 +12,7 @@ namespace PayPossible\PaymentGateway\Controller\Payment;
 use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\CsrfAwareActionInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\Request\InvalidRequestException;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
@@ -28,7 +29,7 @@ use PayPossible\PaymentGateway\Model\CallbackProcessor;
 class Success extends Action implements CsrfAwareActionInterface
 {
     /**
-     * @var array
+     * @var string[]
      */
     protected $_publicActions = ['success'];
 
@@ -97,7 +98,9 @@ class Success extends Action implements CsrfAwareActionInterface
     {
         $result = $this->jsonResultFactory->create();
 
-        $payload = json_decode((string) $this->getRequest()->getContent(), true);
+        $request = $this->getRequest();
+        $body = $request instanceof HttpRequest ? (string) $request->getContent() : '';
+        $payload = json_decode($body, true);
         // A JSON object decodes to an associative array; reject scalars and JSON lists.
         if (!is_array($payload) || ($payload !== [] && array_keys($payload) === range(0, count($payload) - 1))) {
             return $result->setHttpResponseCode(400)->setData(['received' => false]);

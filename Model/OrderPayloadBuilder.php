@@ -35,7 +35,7 @@ class OrderPayloadBuilder
      * Build the body for an order action.
      *
      * @param Order $order
-     * @return array
+     * @return array<string,mixed>
      */
     public function build(Order $order): array
     {

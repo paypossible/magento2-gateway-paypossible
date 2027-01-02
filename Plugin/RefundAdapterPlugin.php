@@ -79,7 +79,7 @@ class RefundAdapterPlugin
      * @param bool $isOnline
      * @return null The arguments are unchanged
      * @throws LocalizedException When the credit memo must not be saved
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     public function beforeRefund(
         RefundAdapterInterface $subject,

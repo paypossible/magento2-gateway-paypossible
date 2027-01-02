@@ -10,6 +10,7 @@
 
 namespace PayPossible\PaymentGateway\Model;
 
+use Magento\Framework\DataObject;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Sales\Model\Order;
@@ -70,7 +71,9 @@ class OrderAuditor
     private $helper;
 
     /**
-     * @var array<string, array> [API order or null, problems] for each PayPossible order id, so each is fetched once.
+     * [API order or null, problems] for each PayPossible order id, so each is fetched once.
+     *
+     * @var array<string,array{0:array<string,mixed>|null,1:array<string,string>}>
      */
     private $fetched = [];
 
@@ -90,8 +93,9 @@ class OrderAuditor
      * Audit orders.
      *
      * @param iterable|Order[] $orders Orders with a PayPossible order id
-     * @return array[] One entry per flagged order: ['order' => increment id, 'paypossible_order_id' => id,
-     *                 'status' => PayPossible status or null, 'problems' => [problem code => description]]
+     * @return array<int,array<string,mixed>> One entry per flagged order: ['order' => increment id,
+     *         'paypossible_order_id' => id, 'status' => PayPossible status or null,
+     *         'problems' => [problem code => description]]
      */
     public function audit(iterable $orders): array
     {
@@ -129,7 +133,7 @@ class OrderAuditor
      *
      * @param Order $order
      * @param string $payPossibleOrderId
-     * @return array [PayPossible status or null, [problem code => description]]
+     * @return array{0:mixed,1:array<string,string>} [PayPossible status or null, [problem code => description]]
      */
     private function checkAgainstApi(Order $order, string $payPossibleOrderId): array
     {
@@ -170,7 +174,8 @@ class OrderAuditor
      * Fetch a PayPossible order once per audit.
      *
      * @param string $payPossibleOrderId
-     * @return array [API order or null, [problem code => description] when it couldn't be fetched]
+     * @return array{0:array<string,mixed>|null,1:array<string,string>} [API order or null,
+     *         [problem code => description] when it couldn't be fetched]
      */
     private function fetch(string $payPossibleOrderId): array
     {
@@ -206,7 +211,8 @@ class OrderAuditor
             return null;
         }
         try {
-            $leadId = $this->quoteRepository->get($order->getQuoteId())->getData('paypossible_lead_id');
+            $quote = $this->quoteRepository->get($order->getQuoteId());
+            $leadId = $quote instanceof DataObject ? $quote->getData('paypossible_lead_id') : null;
         } catch (NoSuchEntityException $e) {
             return null;
         }
@@ -216,7 +222,7 @@ class OrderAuditor
     /**
      * Read $apiOrder[$key]['id'] as a string, or '' when absent.
      *
-     * @param array $apiOrder
+     * @param array<string,mixed> $apiOrder
      * @param string $key
      * @return string
      */
