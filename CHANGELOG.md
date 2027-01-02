@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Composer installs no longer include the module's tests and development tooling (`Test/`, `dev/`, CI and tool
+  configs, `composer.lock`). Only the module's code, configuration, templates, `README.md` and `CHANGELOG.md` are
+  installed.
 - The shipment and credit memo observers load and save orders, invoices, payments, capture transactions and order
   comments through Magento's repositories instead of model `load()` and `save()`. Because the order repository caches
   orders, the shipment that completes an order now records the PayPossible capture on the same order object Magento

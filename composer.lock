@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3190ed2ffbe3cfdbaddd5e0b1228d8db",
+    "content-hash": "c19c3464a23b9c33b9349475345cb76c",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -2949,8 +2949,8 @@
             "version": "0.1.6",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/composer-dependency-version-audit-plugin/magento-composer-dependency-version-audit-plugin-0.1.6.0.zip",
-                "shasum": "62f455a259a54aa1869127f7b911345266105bf7"
+                "url": "https://mirror.mage-os.org/packages/magento/composer-dependency-version-audit-plugin-0.1.6.zip",
+                "shasum": "6441297d176ecc541d84a8f0846f4ac4c67a6ea7"
             },
             "require": {
                 "composer-plugin-api": "^1.0 || ^2.0",
@@ -2968,6 +2968,11 @@
                     "Magento\\ComposerDependencyVersionAuditPlugin\\": "src/"
                 }
             },
+            "autoload-dev": {
+                "psr-4": {
+                    "Magento\\ComposerDependencyVersionAuditPlugin\\": "tests/Unit/Magento/ComposerDependencyVersionAuditPlugin/"
+                }
+            },
             "license": [
                 "OSL-3.0"
             ],
@@ -2978,8 +2983,8 @@
             "version": "103.0.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/framework/magento-framework-103.0.8.0-patch5.zip",
-                "shasum": "3980ac25b7d915e9d500240761f40355d2681918"
+                "url": "https://mirror.mage-os.org/packages/magento/framework-103.0.8-p5.zip",
+                "shasum": "692dedf7fc30b754c1bd076e10bbbe0986ec12e7"
             },
             "require": {
                 "colinmollenhour/php-redis-session-abstract": "^2.0",
@@ -3037,6 +3042,14 @@
                     "Magento\\Framework\\": ""
                 }
             },
+            "archive": {
+                "exclude": [
+                    "Amqp",
+                    "Bulk",
+                    "MessageQueue",
+                    "Stomp"
+                ]
+            },
             "license": [
                 "OSL-3.0",
                 "AFL-3.0"
@@ -3048,8 +3061,8 @@
             "version": "100.4.6-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/framework-amqp/magento-framework-amqp-100.4.6.0-patch3.zip",
-                "shasum": "7e1547c5e2a54068399d55b484bcbdb26ff4e229"
+                "url": "https://mirror.mage-os.org/packages/magento/framework-amqp-100.4.6-p3.zip",
+                "shasum": "543815f1165874deec90f40659266abccadac181"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3076,8 +3089,8 @@
             "version": "101.0.4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/framework-bulk/magento-framework-bulk-101.0.4.0.zip",
-                "shasum": "06159bff7da384d24328a7497b784024645e8cc8"
+                "url": "https://mirror.mage-os.org/packages/magento/framework-bulk-101.0.4.zip",
+                "shasum": "a49c460adbfbde71da0b275ffb6a6f75144e9df2"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3103,8 +3116,8 @@
             "version": "100.4.8-p4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/framework-message-queue/magento-framework-message-queue-100.4.8.0-patch4.zip",
-                "shasum": "877a364b8ad84e1b35e31faf63168884030a0a72"
+                "url": "https://mirror.mage-os.org/packages/magento/framework-message-queue-100.4.8-p4.zip",
+                "shasum": "a755b4503c2f0bbaad24992ef1497095b901f551"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3199,8 +3212,8 @@
             "version": "100.4.8-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-asynchronous-operations/magento-module-asynchronous-operations-100.4.8.0-patch3.zip",
-                "shasum": "cac271a8655ff77a6c28eae79ef7e4ea382863dc"
+                "url": "https://mirror.mage-os.org/packages/magento/module-asynchronous-operations-100.4.8-p3.zip",
+                "shasum": "9255f4fd21840c98df75111ccede9cf8a0227495"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3235,8 +3248,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-authorization/magento-module-authorization-100.4.8.0.zip",
-                "shasum": "b230a1dbeae970084c074b3dfbec7229e894ab05"
+                "url": "https://mirror.mage-os.org/packages/magento/module-authorization-100.4.8.zip",
+                "shasum": "750b85c99f8f8565c004eaab3b6348311c43ab04"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3263,8 +3276,8 @@
             "version": "100.4.6",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-aws-s3/magento-module-aws-s3-100.4.6.0.zip",
-                "shasum": "15e577758a9e047cacaa03b1a3d92da2581da1b9"
+                "url": "https://mirror.mage-os.org/packages/magento/module-aws-s3-100.4.6.zip",
+                "shasum": "2e7e30bd44929a3d2b4b168978d7a154dade1342"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3290,8 +3303,8 @@
             "version": "102.0.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-backend/magento-module-backend-102.0.8.0-patch5.zip",
-                "shasum": "0d69a7184a2efab3ea61200ba02de4504f3770d1"
+                "url": "https://mirror.mage-os.org/packages/magento/module-backend-102.0.8-p5.zip",
+                "shasum": "12e31f765e99188dcc39f1336b355a0c3ec9d836"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3338,8 +3351,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-backup/magento-module-backup-100.4.8.0.zip",
-                "shasum": "0e268e6662651faef89cbc67e3a177028c62cd21"
+                "url": "https://mirror.mage-os.org/packages/magento/module-backup-100.4.8.zip",
+                "shasum": "bb9405080624aa5e671e13b3df6bcc7102d9d9fd"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3368,8 +3381,8 @@
             "version": "101.0.8-p2",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-bundle/magento-module-bundle-101.0.8.0-patch2.zip",
-                "shasum": "7b98acabde381315fe4222548f1a70beb228bb92"
+                "url": "https://mirror.mage-os.org/packages/magento/module-bundle-101.0.8-p2.zip",
+                "shasum": "b48c79645ecbbe940e7872159ec5878252b956f7"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3416,8 +3429,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-captcha/magento-module-captcha-100.4.8.0.zip",
-                "shasum": "b8186ee1e3ba761600db152c2e77ff933fbd5b93"
+                "url": "https://mirror.mage-os.org/packages/magento/module-captcha-100.4.8.zip",
+                "shasum": "77c3122f1f480f6d1b5eaf928f3402be58d784b5"
             },
             "require": {
                 "laminas/laminas-captcha": "^2.18",
@@ -3451,8 +3464,8 @@
             "version": "104.0.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-catalog/magento-module-catalog-104.0.8.0-patch5.zip",
-                "shasum": "81075966be6cfcfbcced5b04cc34814e8582e9b3"
+                "url": "https://mirror.mage-os.org/packages/magento/module-catalog-104.0.8-p5.zip",
+                "shasum": "50235d94f331d1ebaeb6ff9007ed5777b7180a28"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3510,8 +3523,8 @@
             "version": "101.1.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-catalog-import-export/magento-module-catalog-import-export-101.1.8.0-patch5.zip",
-                "shasum": "f202621624cb38d43c8a2c7d3c4eb6abee9fc276"
+                "url": "https://mirror.mage-os.org/packages/magento/module-catalog-import-export-101.1.8-p5.zip",
+                "shasum": "d73999261db1cd06a208457509a963c51fc4d8cf"
             },
             "require": {
                 "ext-ctype": "*",
@@ -3550,8 +3563,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-catalog-inventory/magento-module-catalog-inventory-100.4.8.0.zip",
-                "shasum": "07b394ebbcd53fea400e12a92fb8fc8f23dcac72"
+                "url": "https://mirror.mage-os.org/packages/magento/module-catalog-inventory-100.4.8.zip",
+                "shasum": "34f235a4c596f0763278d68da5775a34b6e67de0"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3577,15 +3590,16 @@
                 "OSL-3.0",
                 "AFL-3.0"
             ],
-            "description": "N/A"
+            "description": "N/A",
+            "abandoned": "magento/inventory-metapackage"
         },
         {
             "name": "magento/module-catalog-rule",
             "version": "101.2.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-catalog-rule/magento-module-catalog-rule-101.2.8.0-patch5.zip",
-                "shasum": "bf798297a8a91b8536df23029e5dad1cde53ab20"
+                "url": "https://mirror.mage-os.org/packages/magento/module-catalog-rule-101.2.8-p5.zip",
+                "shasum": "589dba6431be2d489e12ee02cbf439d455f93124"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3622,8 +3636,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-catalog-url-rewrite/magento-module-catalog-url-rewrite-100.4.8.0.zip",
-                "shasum": "f74a2f90fcc6aac68d2dbf72a51e95a10ede7137"
+                "url": "https://mirror.mage-os.org/packages/magento/module-catalog-url-rewrite-100.4.8.zip",
+                "shasum": "c7205766f52286c3a205cc79905140ce2c8697a9"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3660,8 +3674,8 @@
             "version": "100.4.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-checkout/magento-module-checkout-100.4.8.0-patch5.zip",
-                "shasum": "0387020dd244a5763e0f560c400ef36dcee7432e"
+                "url": "https://mirror.mage-os.org/packages/magento/module-checkout-100.4.8-p5.zip",
+                "shasum": "f03f809dff5cfd33eeabdba5da01404034e8854c"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3711,8 +3725,8 @@
             "version": "104.0.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-cms/magento-module-cms-104.0.8.0-patch5.zip",
-                "shasum": "91d18e623154e419edb56fd1b87ef11af0752ebe"
+                "url": "https://mirror.mage-os.org/packages/magento/module-cms-104.0.8-p5.zip",
+                "shasum": "ee27e5b038b340ecc0628f019294efb65f8b1029"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3750,8 +3764,8 @@
             "version": "100.4.7",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-cms-url-rewrite/magento-module-cms-url-rewrite-100.4.7.0.zip",
-                "shasum": "2822b0b0f5331ae813fb55adfe1e16d8ae2310eb"
+                "url": "https://mirror.mage-os.org/packages/magento/module-cms-url-rewrite-100.4.7.zip",
+                "shasum": "d2c945ed538447cbf325afc6ca72eda958d22ad8"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3780,8 +3794,8 @@
             "version": "101.2.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-config/magento-module-config-101.2.8.0.zip",
-                "shasum": "26e8689000e312d95f9c6582f58286047cd623e9"
+                "url": "https://mirror.mage-os.org/packages/magento/module-config-101.2.8.zip",
+                "shasum": "770a874f68abf0d03c8f0f69df74f4594b427755"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3815,8 +3829,8 @@
             "version": "100.4.7",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-contact/magento-module-contact-100.4.7.0.zip",
-                "shasum": "468b94fe6091bd4203903b09bb7ba2b600a66f60"
+                "url": "https://mirror.mage-os.org/packages/magento/module-contact-100.4.7.zip",
+                "shasum": "b01674a684509d4223772009f428a33d40bef0da"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3846,8 +3860,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-cron/magento-module-cron-100.4.8.0.zip",
-                "shasum": "703428e5f05ff0138971f3a52f3d473a752e9533"
+                "url": "https://mirror.mage-os.org/packages/magento/module-cron-100.4.8.zip",
+                "shasum": "2eb9d90787d5b79a7d2c420871abcaedfd65e7fe"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3875,8 +3889,8 @@
             "version": "100.4.7-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-csp/magento-module-csp-100.4.7.0-patch3.zip",
-                "shasum": "7775caab0b6ed37f2a2944f2870f6b3afc539a65"
+                "url": "https://mirror.mage-os.org/packages/magento/module-csp-100.4.7-p3.zip",
+                "shasum": "aabcb117b8c20f78f425d8c3bc8f40b274e7c0af"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3905,8 +3919,8 @@
             "version": "103.0.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-customer/magento-module-customer-103.0.8.0-patch5.zip",
-                "shasum": "cfe3677606efbe9c9aa4418b830c438ecb5f6019"
+                "url": "https://mirror.mage-os.org/packages/magento/module-customer-103.0.8-p5.zip",
+                "shasum": "2fbbb1d8c23c58526417412cab804e9ce3418393"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3956,8 +3970,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-deploy/magento-module-deploy-100.4.8.0.zip",
-                "shasum": "c9397f8ea6b6de2b9c6ac53064997d63ca16048f"
+                "url": "https://mirror.mage-os.org/packages/magento/module-deploy-100.4.8.zip",
+                "shasum": "995a830d9ee55ac23a7451526eba602778a32890"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -3988,8 +4002,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-developer/magento-module-developer-100.4.8.0.zip",
-                "shasum": "8967accd5ef798edd989404eac1ed972acff0a58"
+                "url": "https://mirror.mage-os.org/packages/magento/module-developer-100.4.8.zip",
+                "shasum": "b4b5018174359c41cfada04fca82e0a24f843294"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4017,8 +4031,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-directory/magento-module-directory-100.4.8.0.zip",
-                "shasum": "23c0bfad355d46c58d60ba2b0067ba4a074f40db"
+                "url": "https://mirror.mage-os.org/packages/magento/module-directory-100.4.8.zip",
+                "shasum": "f73ceca712bea1300b3b0e5d8ef803611afc5467"
             },
             "require": {
                 "lib-libxml": "*",
@@ -4048,8 +4062,8 @@
             "version": "100.4.8-p2",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-downloadable/magento-module-downloadable-100.4.8.0-patch2.zip",
-                "shasum": "bf530cb8efda1ab72f9bc8831c19b227e438592a"
+                "url": "https://mirror.mage-os.org/packages/magento/module-downloadable-100.4.8-p2.zip",
+                "shasum": "34c44da803c850804ac5bc9d630bdc14e4f50007"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4094,8 +4108,8 @@
             "version": "102.1.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-eav/magento-module-eav-102.1.8.0.zip",
-                "shasum": "59b1a75d220ae83990742462e8e251021dd26268"
+                "url": "https://mirror.mage-os.org/packages/magento/module-eav-102.1.8.zip",
+                "shasum": "8cf3e4aa5c4c75cfd649aee2356744978f81fecc"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4126,8 +4140,8 @@
             "version": "101.1.8-p4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-email/magento-module-email-101.1.8.0-patch4.zip",
-                "shasum": "df2daf24e3a0c5de9ca936d06b82c7259285e4bf"
+                "url": "https://mirror.mage-os.org/packages/magento/module-email-101.1.8-p4.zip",
+                "shasum": "904627d2145301739e265b597404259f06ca2d75"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4165,8 +4179,8 @@
             "version": "100.4.6",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-encryption-key/magento-module-encryption-key-100.4.6.0.zip",
-                "shasum": "d142e2b1ce4237050f5af379aa5a6e0ffafa91bb"
+                "url": "https://mirror.mage-os.org/packages/magento/module-encryption-key-100.4.6.zip",
+                "shasum": "06cae2630db677159d02685c75f0238b857f0c15"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4194,8 +4208,8 @@
             "version": "100.4.7",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-gift-message/magento-module-gift-message-100.4.7.0.zip",
-                "shasum": "a1dfde87c32bef39b36f64af8733634a2783d735"
+                "url": "https://mirror.mage-os.org/packages/magento/module-gift-message-100.4.7.zip",
+                "shasum": "ab52de121ebfc49b976d2fef70b8e55b597ec79c"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4233,8 +4247,8 @@
             "version": "101.0.8-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-import-export/magento-module-import-export-101.0.8.0-patch3.zip",
-                "shasum": "0f33e3bf0f621551c597f6e901a18488737c8661"
+                "url": "https://mirror.mage-os.org/packages/magento/module-import-export-101.0.8-p3.zip",
+                "shasum": "32d7c82d4c729b71c903c6a7072b04d89d46223b"
             },
             "require": {
                 "ext-ctype": "*",
@@ -4267,8 +4281,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-indexer/magento-module-indexer-100.4.8.0.zip",
-                "shasum": "56362412a785cc27c6af077786e8b611ccbe49b6"
+                "url": "https://mirror.mage-os.org/packages/magento/module-indexer-100.4.8.zip",
+                "shasum": "1978beffadbe0ee90b559b6fae6701cfb78f2d51"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4296,8 +4310,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-integration/magento-module-integration-100.4.8.0.zip",
-                "shasum": "657b899aec1d86ee0d373f2f85f7d1115eb8fd24"
+                "url": "https://mirror.mage-os.org/packages/magento/module-integration-100.4.8.zip",
+                "shasum": "6afe0820bda7610819ccec38887880fbd10a77a6"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4330,8 +4344,8 @@
             "version": "100.4.7-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-media-storage/magento-module-media-storage-100.4.7.0-patch3.zip",
-                "shasum": "d7d082e23eacf5490529499a8f574be3d97c0fb4"
+                "url": "https://mirror.mage-os.org/packages/magento/module-media-storage-100.4.7-p3.zip",
+                "shasum": "57287e06e50d70255ec9aa97cd6319691e0fd7ff"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4365,8 +4379,8 @@
             "version": "100.4.7",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-msrp/magento-module-msrp-100.4.7.0.zip",
-                "shasum": "c64bc12039b05df23222818bd5fb435af86259f5"
+                "url": "https://mirror.mage-os.org/packages/magento/module-msrp-100.4.7.zip",
+                "shasum": "f6ec8f7214e9d959f21f9aeac7900654183f306b"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4401,8 +4415,8 @@
             "version": "100.4.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-multishipping/magento-module-multishipping-100.4.8.0-patch5.zip",
-                "shasum": "bcbfe539157c89b98fde403b1bf8ca86206ac1e0"
+                "url": "https://mirror.mage-os.org/packages/magento/module-multishipping-100.4.8-p5.zip",
+                "shasum": "93eaf2cbb293e3fb568f453d177028ec810c5ad8"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4438,8 +4452,8 @@
             "version": "100.4.8-p4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-newsletter/magento-module-newsletter-100.4.8.0-patch4.zip",
-                "shasum": "a1d2a7d312602b282e4e1868e0017676359ec5ce"
+                "url": "https://mirror.mage-os.org/packages/magento/module-newsletter-100.4.8-p4.zip",
+                "shasum": "33c61707e3cf7e45f40fb464d3d67cbadae468d2"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4474,8 +4488,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-page-cache/magento-module-page-cache-100.4.8.0.zip",
-                "shasum": "d63acdbc2e737b2a25f147ff59d4dc9f4c3240c9"
+                "url": "https://mirror.mage-os.org/packages/magento/module-page-cache-100.4.8.zip",
+                "shasum": "3b2d2a84cb315848ede53150313c563a2003a2c3"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4505,8 +4519,8 @@
             "version": "100.4.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-payment/magento-module-payment-100.4.8.0.zip",
-                "shasum": "9fd7576f102602884deb66b57ca5874340bcc0b5"
+                "url": "https://mirror.mage-os.org/packages/magento/module-payment-100.4.8.zip",
+                "shasum": "73200ccce06702608369ccef7b5ef7194fad1c5f"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4539,8 +4553,8 @@
             "version": "100.4.7-p4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-product-alert/magento-module-product-alert-100.4.7.0-patch4.zip",
-                "shasum": "792e3305c730fc63bbfc77314d59c4f46127f236"
+                "url": "https://mirror.mage-os.org/packages/magento/module-product-alert-100.4.7-p4.zip",
+                "shasum": "62b2d71d8a0e8ec5f1992e18c07dcb685079d94f"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4577,8 +4591,8 @@
             "version": "101.2.8-p4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-quote/magento-module-quote-101.2.8.0-patch4.zip",
-                "shasum": "634a1a0cd1b91affe6a2dfa38f903709ddd65dbd"
+                "url": "https://mirror.mage-os.org/packages/magento/module-quote-101.2.8-p4.zip",
+                "shasum": "2892b3264a6af5807d8875890eac28f8482e4f4b"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4621,8 +4635,8 @@
             "version": "100.4.6",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-remote-storage/magento-module-remote-storage-100.4.6.0.zip",
-                "shasum": "6ab26edd1a0de897bcc3168e27a7af94c26b5116"
+                "url": "https://mirror.mage-os.org/packages/magento/module-remote-storage-100.4.6.zip",
+                "shasum": "af54603f7c326a72979f8d52fd70a9f3f0d760e4"
             },
             "require": {
                 "league/flysystem": "^3.0",
@@ -4664,8 +4678,8 @@
             "version": "100.4.8-p4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-reports/magento-module-reports-100.4.8.0-patch4.zip",
-                "shasum": "2ecfae438ded99bc2d3c51e9231caae6417d7501"
+                "url": "https://mirror.mage-os.org/packages/magento/module-reports-100.4.8-p4.zip",
+                "shasum": "facfab9ff3fdcb83f7114ebbb04a7654fcec4c5f"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4707,8 +4721,8 @@
             "version": "100.4.4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-require-js/magento-module-require-js-100.4.4.0.zip",
-                "shasum": "5aa2c7c0ba3e89e99a5562b0ffb1becccb8f6bfd"
+                "url": "https://mirror.mage-os.org/packages/magento/module-require-js-100.4.4.zip",
+                "shasum": "140066db2206ac95329155079bedd2ac853f8d27"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4734,8 +4748,8 @@
             "version": "100.4.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-review/magento-module-review-100.4.8.0-patch5.zip",
-                "shasum": "15b0fa8b52be26b9c53ea3af2d3196901eabcecf"
+                "url": "https://mirror.mage-os.org/packages/magento/module-review-100.4.8-p5.zip",
+                "shasum": "b4189137417bbe72e5530260be5071f25b790097"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4773,8 +4787,8 @@
             "version": "100.4.6",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-rss/magento-module-rss-100.4.6.0.zip",
-                "shasum": "5073d2c0e7b533c6f10dc47ffab25c0446166f7a"
+                "url": "https://mirror.mage-os.org/packages/magento/module-rss-100.4.6.zip",
+                "shasum": "a472c26781da0c7c039d64bd0fc53a232d83b14d"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4803,8 +4817,8 @@
             "version": "100.4.7",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-rule/magento-module-rule-100.4.7.0.zip",
-                "shasum": "d2b9a778c0b2deac692038634d203a2a90f65165"
+                "url": "https://mirror.mage-os.org/packages/magento/module-rule-100.4.7.zip",
+                "shasum": "1921e9cb660dbfe6d7a9989af0bfca6d6c20474f"
             },
             "require": {
                 "lib-libxml": "*",
@@ -4835,8 +4849,8 @@
             "version": "103.0.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-sales/magento-module-sales-103.0.8.0-patch5.zip",
-                "shasum": "6b4435ff7cb84c0c74a9853b8f62ce8684dd342c"
+                "url": "https://mirror.mage-os.org/packages/magento/module-sales-103.0.8-p5.zip",
+                "shasum": "1962854040dc5214f37c62bbc749deb9ea8be58d"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4890,8 +4904,8 @@
             "version": "101.2.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-sales-rule/magento-module-sales-rule-101.2.8.0-patch5.zip",
-                "shasum": "ae0f816cfe167554e19d71916ee7ea34396d98b4"
+                "url": "https://mirror.mage-os.org/packages/magento/module-sales-rule-101.2.8-p5.zip",
+                "shasum": "403f07f0f5ea5244ad29efee182e0d2a55b8a0f1"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4943,8 +4957,8 @@
             "version": "100.4.5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-sales-sequence/magento-module-sales-sequence-100.4.5.0.zip",
-                "shasum": "108f79b6484239540ed283cfea815ba45a10b99e"
+                "url": "https://mirror.mage-os.org/packages/magento/module-sales-sequence-100.4.5.zip",
+                "shasum": "29ea25c0532e82a7bf87b45ad0d56e420c8986e5"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -4970,8 +4984,8 @@
             "version": "100.4.8-p4",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-security/magento-module-security-100.4.8.0-patch4.zip",
-                "shasum": "67318288930e9bb2898222c8b3d664279a0b93ef"
+                "url": "https://mirror.mage-os.org/packages/magento/module-security-100.4.8-p4.zip",
+                "shasum": "604e0cba29522933a91e31513cf166bf4abb7dac"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5004,8 +5018,8 @@
             "version": "100.4.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-shipping/magento-module-shipping-100.4.8.0-patch5.zip",
-                "shasum": "2bd2da24a9201021aeef80f8d607ab85e0fa104f"
+                "url": "https://mirror.mage-os.org/packages/magento/module-shipping-100.4.8-p5.zip",
+                "shasum": "95d4eae2d36e1d77b79629e99c3e3aea17a7f9c3"
             },
             "require": {
                 "ext-gd": "*",
@@ -5050,8 +5064,8 @@
             "version": "101.1.8-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-store/magento-module-store-101.1.8.0-patch3.zip",
-                "shasum": "333ed714fa128aee5820b62efd0ed3baa2f9d503"
+                "url": "https://mirror.mage-os.org/packages/magento/module-store-101.1.8-p3.zip",
+                "shasum": "8720c71da6a41adba58c17e2551e94b2934a2805"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5088,8 +5102,8 @@
             "version": "100.4.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-tax/magento-module-tax-100.4.8.0-patch5.zip",
-                "shasum": "41b4e1ec0a23cc2ed6c641adee0986327676e872"
+                "url": "https://mirror.mage-os.org/packages/magento/module-tax-100.4.8-p5.zip",
+                "shasum": "e7ad3fb7dd9b70c4af20d298809c21e87cd927ea"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5132,8 +5146,8 @@
             "version": "101.1.8-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-theme/magento-module-theme-101.1.8.0-patch3.zip",
-                "shasum": "e10cb8640c057b6266b0e2e3de3e3e6a43d534b1"
+                "url": "https://mirror.mage-os.org/packages/magento/module-theme-101.1.8-p3.zip",
+                "shasum": "94b63878f76dba6fac620973c01d05099622d587"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5175,8 +5189,8 @@
             "version": "100.4.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-translation/magento-module-translation-100.4.8.0-patch5.zip",
-                "shasum": "bf11eaffc9bb55417b826da7291a9acb8157034d"
+                "url": "https://mirror.mage-os.org/packages/magento/module-translation-100.4.8-p5.zip",
+                "shasum": "e3a877da5bf92ced4a43b9f7fd6251b12aa99ba9"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5210,8 +5224,8 @@
             "version": "101.2.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-ui/magento-module-ui-101.2.8.0-patch5.zip",
-                "shasum": "0439fa3f6468540cc1eb2db541033f10ab31a8d5"
+                "url": "https://mirror.mage-os.org/packages/magento/module-ui-101.2.8-p5.zip",
+                "shasum": "74c7201b13a62fcdd26b223e80d45b7ee61a0a88"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5245,8 +5259,8 @@
             "version": "102.0.7-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-url-rewrite/magento-module-url-rewrite-102.0.7.0-patch5.zip",
-                "shasum": "0a40b4b0722ca6228bc614079622da12043cf6fd"
+                "url": "https://mirror.mage-os.org/packages/magento/module-url-rewrite-102.0.7-p5.zip",
+                "shasum": "36d2ed5857799f2e6f4172b2270b5b0a1407e49a"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5279,8 +5293,8 @@
             "version": "101.2.8-p3",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-user/magento-module-user-101.2.8.0-patch3.zip",
-                "shasum": "78f8adad3d0376ff75ba8b576c8c4736b247a4e0"
+                "url": "https://mirror.mage-os.org/packages/magento/module-user-101.2.8-p3.zip",
+                "shasum": "0cbc6d8a50f7589bd22c7f95c82a1a9feba1650d"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5313,8 +5327,8 @@
             "version": "100.4.6",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-variable/magento-module-variable-100.4.6.0.zip",
-                "shasum": "34e0cf4c102ce65197290ccaa4fb4e792f8c56d8"
+                "url": "https://mirror.mage-os.org/packages/magento/module-variable-100.4.6.zip",
+                "shasum": "5eb0e3e48cc7899c96c6c47d5ddad741070c8132"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5344,8 +5358,8 @@
             "version": "101.2.8-p5",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-widget/magento-module-widget-101.2.8.0-patch5.zip",
-                "shasum": "1a0cb3ab533e2168f94b0913ede60541a2aaff26"
+                "url": "https://mirror.mage-os.org/packages/magento/module-widget-101.2.8-p5.zip",
+                "shasum": "2c1b3cc3946c421ad5b624a693706358e6f2e794"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -5382,8 +5396,8 @@
             "version": "101.2.8",
             "dist": {
                 "type": "zip",
-                "url": "https://repo.magento.com/archives/magento/module-wishlist/magento-module-wishlist-101.2.8.0.zip",
-                "shasum": "c7be8c3039e60f0ea93696bdf5492f1fc79b7b5d"
+                "url": "https://mirror.mage-os.org/packages/magento/module-wishlist-101.2.8.zip",
+                "shasum": "e90bf66ba2a3d7c593bb6d3daa40ba14c804cea1"
             },
             "require": {
                 "magento/framework": "103.0.*",
@@ -9226,16 +9240,10 @@
         {
             "name": "magento/magento-coding-standard",
             "version": "42",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/magento/magento-coding-standard.git",
-                "reference": "6dfbeb6f1e3401329af2fc9b34448df38a124e58"
-            },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/magento/magento-coding-standard/zipball/6dfbeb6f1e3401329af2fc9b34448df38a124e58",
-                "reference": "6dfbeb6f1e3401329af2fc9b34448df38a124e58",
-                "shasum": ""
+                "url": "https://mirror.mage-os.org/packages/magento/magento-coding-standard-42.zip",
+                "shasum": "22c56c0d4a180423cc9bfeeaa58553e0fae88599"
             },
             "require": {
                 "ext-dom": "*",
@@ -9253,25 +9261,32 @@
             },
             "type": "phpcodesniffer-standard",
             "autoload": {
+                "classmap": [
+                    "PHP_CodeSniffer/Tokenizers/"
+                ],
                 "psr-4": {
                     "Magento2\\": "Magento2/",
                     "Magento2Framework\\": "Magento2Framework/"
-                },
-                "classmap": [
-                    "PHP_CodeSniffer/Tokenizers/"
+                }
+            },
+            "autoload-dev": {
+                "files": [
+                    "PHP_CodeSniffer/Tests/Standards/AbstractSniffUnitTest.php"
                 ]
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "scripts": {
+                "post-install-cmd": [
+                    "vendor/bin/phpcs --config-set installed_paths ../../..,../../magento/php-compatibility-fork/PHPCompatibility"
+                ],
+                "post-update-cmd": [
+                    "vendor/bin/phpcs --config-set installed_paths ../../..,../../magento/php-compatibility-fork/PHPCompatibility"
+                ]
+            },
             "license": [
                 "OSL-3.0",
                 "AFL-3.0"
             ],
-            "description": "A set of Magento specific PHP CodeSniffer rules.",
-            "support": {
-                "issues": "https://github.com/magento/magento-coding-standard/issues",
-                "source": "https://github.com/magento/magento-coding-standard/tree/v42"
-            },
-            "time": "2026-11-18T06:36:09+00:00"
+            "description": "A set of Magento specific PHP CodeSniffer rules."
         },
         {
             "name": "magento/php-compatibility-fork",
