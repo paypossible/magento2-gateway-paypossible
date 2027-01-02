@@ -11,11 +11,12 @@
 namespace PayPossible\PaymentGateway\Test\Unit\Observer;
 
 use Magento\Framework\Event;
+use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Creditmemo;
-use Magento\Sales\Model\OrderFactory;
 use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
@@ -53,6 +54,11 @@ class ProcessCreditMemoAfterTest extends TestCase
     private $payPossibleOrderId = self::PP_ORDER_ID;
 
     /**
+     * @var bool Whether the order repository has the credit memo's order.
+     */
+    private $orderExists = true;
+
+    /**
      * @var callable Builds the subject from the doubles the test has chosen.
      */
     private $makeObserver;
@@ -68,10 +74,12 @@ class ProcessCreditMemoAfterTest extends TestCase
         $this->messageManager = $this->createStub(ManagerInterface::class);
         $this->logger = $this->createStub(LoggerInterface::class);
 
-        $orderFactory = $this->createStub(OrderFactory::class);
-        $orderFactory->method('create')->willReturnCallback(function () {
-            $order = $this->partialStub(Order::class, ['load']);
-            $order->method('load')->willReturnSelf();
+        $orderRepository = $this->createStub(OrderRepositoryInterface::class);
+        $orderRepository->method('get')->willReturnCallback(function ($id) {
+            if (!$this->orderExists || $id !== 7) {
+                throw new NoSuchEntityException(__('No such order %1', $id));
+            }
+            $order = $this->partialStub(Order::class);
             $order->setData('paypossible_order_id', $this->payPossibleOrderId);
             return $order;
         });
@@ -83,7 +91,7 @@ class ProcessCreditMemoAfterTest extends TestCase
             $this->logger,
             $this->client,
             $payloadBuilder,
-            $orderFactory,
+            $orderRepository,
             $this->messageManager
         );
     }
@@ -157,6 +165,15 @@ class ProcessCreditMemoAfterTest extends TestCase
     {
         $this->client = $this->createMock(Client::class);
         $this->payPossibleOrderId = null;
+        $this->client->expects($this->never())->method('refundOrder');
+
+        $this->observer()->execute($this->createEvent());
+    }
+
+    public function testOrderMissingFromTheRepositoryIsNotSentToApi(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->orderExists = false;
         $this->client->expects($this->never())->method('refundOrder');
 
         $this->observer()->execute($this->createEvent());

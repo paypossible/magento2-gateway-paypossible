@@ -13,14 +13,19 @@ namespace PayPossible\PaymentGateway\Test\Unit\Observer;
 use Magento\Framework\DB\Transaction;
 use Magento\Framework\Event;
 use Magento\Framework\Event\Observer;
+use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Sales\Api\InvoiceRepositoryInterface;
+use Magento\Sales\Api\OrderPaymentRepositoryInterface;
+use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Sales\Api\OrderStatusHistoryRepositoryInterface;
+use Magento\Sales\Api\TransactionRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Email\Sender\InvoiceSender;
 use Magento\Sales\Model\Order\Invoice;
 use Magento\Sales\Model\Order\Payment;
 use Magento\Sales\Model\Order\Payment\Transaction\BuilderInterface;
 use Magento\Sales\Model\Order\Shipment;
-use Magento\Sales\Model\OrderFactory;
 use Magento\Sales\Model\Service\InvoiceService;
 use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
@@ -74,9 +79,39 @@ class ProcessShipmentAfterTest extends TestCase
     private $logger;
 
     /**
-     * @var Order Freshly loaded order, as the observer reads it.
+     * @var Order The order the repository returns, as the observer reads it.
      */
     private $loadedOrder;
+
+    /**
+     * @var bool Whether the order repository has the shipment's order.
+     */
+    private $orderExists = true;
+
+    /**
+     * @var OrderRepositoryInterface|MockObject
+     */
+    private $orderRepository;
+
+    /**
+     * @var InvoiceRepositoryInterface|MockObject
+     */
+    private $invoiceRepository;
+
+    /**
+     * @var OrderStatusHistoryRepositoryInterface|MockObject
+     */
+    private $historyRepository;
+
+    /**
+     * @var OrderPaymentRepositoryInterface|MockObject
+     */
+    private $paymentRepository;
+
+    /**
+     * @var TransactionRepositoryInterface|MockObject
+     */
+    private $transactionRepository;
 
     /**
      * @var array The PayPossible order the stubbed GET orders/:id/ returns.
@@ -114,8 +149,17 @@ class ProcessShipmentAfterTest extends TestCase
         $transaction->method('addObject')->willReturnSelf();
 
         $this->loadedOrder = $this->createLoadedOrder(self::PP_ORDER_ID);
-        $orderFactory = $this->createStub(OrderFactory::class);
-        $orderFactory->method('create')->willReturnCallback(fn () => $this->loadedOrder);
+        $this->orderRepository = $this->stubOrderRepository($this->createStub(OrderRepositoryInterface::class));
+        $this->invoiceRepository = $this->stubSavesItsArgument($this->createStub(InvoiceRepositoryInterface::class));
+        $this->historyRepository = $this->stubSavesItsArgument(
+            $this->createStub(OrderStatusHistoryRepositoryInterface::class)
+        );
+        $this->paymentRepository = $this->stubSavesItsArgument(
+            $this->createStub(OrderPaymentRepositoryInterface::class)
+        );
+        $this->transactionRepository = $this->stubSavesItsArgument(
+            $this->createStub(TransactionRepositoryInterface::class)
+        );
 
         $payloadBuilder = $this->createStub(OrderPayloadBuilder::class);
         $payloadBuilder->method('build')->willReturn(['items' => []]);
@@ -128,8 +172,12 @@ class ProcessShipmentAfterTest extends TestCase
             $this->invoiceSender,
             $transaction,
             $this->transactionBuilder,
-            $orderFactory,
-            $this->messageManager
+            $this->orderRepository,
+            $this->messageManager,
+            $this->invoiceRepository,
+            $this->historyRepository,
+            $this->paymentRepository,
+            $this->transactionRepository
         );
     }
 
@@ -141,6 +189,36 @@ class ProcessShipmentAfterTest extends TestCase
     private function observer(): ProcessShipmentAfter
     {
         return $this->observer ??= ($this->makeObserver)();
+    }
+
+    /**
+     * Make get(7) return $loadedOrder, or throw when $orderExists is false; save() returns the order it's given.
+     *
+     * @param OrderRepositoryInterface $orderRepository
+     * @return OrderRepositoryInterface
+     */
+    private function stubOrderRepository(OrderRepositoryInterface $orderRepository): OrderRepositoryInterface
+    {
+        $orderRepository->method('get')->willReturnCallback(function ($id) {
+            if (!$this->orderExists || $id !== 7) {
+                throw new NoSuchEntityException(__('No such order %1', $id));
+            }
+            return $this->loadedOrder;
+        });
+        $orderRepository->method('save')->willReturnArgument(0);
+        return $orderRepository;
+    }
+
+    /**
+     * Make a repository's save() return the entity it's given, as Magento's repositories do.
+     *
+     * @param object $repository
+     * @return object
+     */
+    private function stubSavesItsArgument($repository)
+    {
+        $repository->method('save')->willReturnArgument(0);
+        return $repository;
     }
 
     /**
@@ -195,9 +273,8 @@ class ProcessShipmentAfterTest extends TestCase
         foreach (['setPayment', 'setOrder', 'setTransactionId', 'setAdditionalInformation', 'setFailSafe'] as $method) {
             $transactionBuilder->method($method)->willReturnSelf();
         }
-        $paymentTransaction = $this->createStub(\Magento\Sales\Model\Order\Payment\Transaction::class);
-        $paymentTransaction->method('save')->willReturnSelf();
-        $transactionBuilder->method('build')->willReturn($paymentTransaction);
+        $transactionBuilder->method('build')
+            ->willReturn($this->createStub(\Magento\Sales\Model\Order\Payment\Transaction::class));
         return $transactionBuilder;
     }
 
@@ -226,6 +303,43 @@ class ProcessShipmentAfterTest extends TestCase
 
         // Paid when PayPossible processes the ship call, so recorded as captured offline.
         $this->assertSame(Invoice::CAPTURE_OFFLINE, $this->invoice->getRequestedCaptureCase());
+    }
+
+    public function testInvoiceAndCaptureAreSavedThroughRepositories(): void
+    {
+        $this->client->method('shipOrder')->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'shipped']);
+        $this->orderRepository = $this->stubOrderRepository($this->createMock(OrderRepositoryInterface::class));
+        $this->invoiceRepository = $this->stubSavesItsArgument($this->createMock(InvoiceRepositoryInterface::class));
+        $this->historyRepository = $this->stubSavesItsArgument(
+            $this->createMock(OrderStatusHistoryRepositoryInterface::class)
+        );
+        $this->paymentRepository = $this->stubSavesItsArgument(
+            $this->createMock(OrderPaymentRepositoryInterface::class)
+        );
+        $this->transactionRepository = $this->stubSavesItsArgument(
+            $this->createMock(TransactionRepositoryInterface::class)
+        );
+        $this->invoiceRepository->expects($this->once())->method('save')->with($this->invoice);
+        $this->historyRepository->expects($this->once())->method('save')->with($this->callback(
+            fn ($history) => $history instanceof Order\Status\History
+                && (int) $history->getIsCustomerNotified() === 1
+                && $history->getStatus() === Order::STATE_COMPLETE
+        ));
+        $this->paymentRepository->expects($this->once())->method('save')->with($this->loadedOrder->getPayment());
+        $this->orderRepository->expects($this->once())->method('save')->with($this->loadedOrder);
+        $this->transactionRepository->expects($this->once())->method('save');
+
+        $this->observer()->execute($this->createEvent());
+    }
+
+    public function testOrderMissingFromTheRepositoryIsNotSentToApi(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->orderExists = false;
+        $this->client->expects($this->never())->method('getOrder');
+        $this->client->expects($this->never())->method('shipOrder');
+
+        $this->observer()->execute($this->createEvent());
     }
 
     public function testShipApiFailureLeavesOrderUninvoicedAndTellsAdmin(): void
@@ -457,6 +571,25 @@ class ProcessShipmentAfterTest extends TestCase
         $this->observer()->execute($this->createEvent());
     }
 
+    public function testCaptureThatCannotBeBuiltIsReportedAndLeavesOrderUninvoiced(): void
+    {
+        $this->messageManager = $this->createMock(ManagerInterface::class);
+        $this->invoice = $this->stubInvoice($this->createMock(Invoice::class));
+        $this->transactionBuilder = $this->createStub(BuilderInterface::class);
+        foreach (['setPayment', 'setOrder', 'setTransactionId', 'setAdditionalInformation', 'setFailSafe'] as $method) {
+            $this->transactionBuilder->method($method)->willReturnSelf();
+        }
+        // Not Magento's Transaction model, so Payment::addTransactionCommentsToOrder() can't take it.
+        $this->transactionBuilder->method('build')
+            ->willReturn($this->createStub(\Magento\Sales\Api\Data\TransactionInterface::class));
+        $this->client->method('shipOrder')->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'shipped']);
+        $this->messageManager->expects($this->once())->method('addErrorMessage')
+            ->with($this->callback(fn ($message) => str_contains((string) $message, 'could not be recorded')));
+        $this->invoice->expects($this->never())->method('register');
+
+        $this->observer()->execute($this->createEvent());
+    }
+
     /**
      * A shipment save event. By default the shipment completes the order: canShip() is false once it's registered.
      *
@@ -479,7 +612,7 @@ class ProcessShipmentAfterTest extends TestCase
     }
 
     /**
-     * An invoiceable order as returned by OrderFactory::create()->load().
+     * An invoiceable order as returned by the order repository.
      *
      * @param string|null $payPossibleOrderId
      * @param bool $canInvoice
@@ -490,15 +623,13 @@ class ProcessShipmentAfterTest extends TestCase
         $payment = $this->createStub(Payment::class);
         $order = $this->partialStub(
             Order::class,
-            ['load', 'canInvoice', 'getPayment', 'save', 'addStatusHistoryComment', 'getBaseCurrency']
+            ['canInvoice', 'getPayment', 'addStatusHistoryComment', 'getBaseCurrency']
         );
-        $order->method('load')->willReturnSelf();
         $order->method('canInvoice')->willReturn($canInvoice);
         $order->method('getPayment')->willReturn($payment);
-        $order->method('save')->willReturnSelf();
         $order->method('addStatusHistoryComment')->willReturnCallback(function () {
-            // Like the real History: setters return the History entry itself, save() is stubbed.
-            return $this->partialStub(Order\Status\History::class, ['save']);
+            // A real History entry, so its setters keep what the observer sets.
+            return $this->partialStub(Order\Status\History::class);
         });
         // createConfiguredStub() is PHPUnit 10+; configure the stub by hand so this runs on PHPUnit 9 too.
         $currency = $this->createStub(\Magento\Directory\Model\Currency::class);

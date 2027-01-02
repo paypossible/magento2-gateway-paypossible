@@ -10,10 +10,14 @@
 
 namespace PayPossible\PaymentGateway\Observer;
 
+use Magento\Framework\DataObject;
 use Magento\Framework\Event\ObserverInterface;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Sales\Api\OrderRepositoryInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
+use PayPossible\PaymentGateway\Plugin\OrderRepositoryPlugin;
 
 /**
  * On credit memo, ask PayPossible to refund the order and tell the admin when it doesn't.
@@ -45,9 +49,9 @@ class ProcessCreditMemoAfter implements ObserverInterface
     private $payloadBuilder;
 
     /**
-     * @var \Magento\Sales\Model\OrderFactory
+     * @var OrderRepositoryInterface
      */
-    private $orderFactory;
+    private $orderRepository;
 
     /**
      * @var \Magento\Framework\Message\ManagerInterface
@@ -58,20 +62,20 @@ class ProcessCreditMemoAfter implements ObserverInterface
      * @param \Psr\Log\LoggerInterface $logger
      * @param Client $client
      * @param OrderPayloadBuilder $payloadBuilder
-     * @param \Magento\Sales\Model\OrderFactory $orderFactory
+     * @param OrderRepositoryInterface $orderRepository
      * @param \Magento\Framework\Message\ManagerInterface $messageManager
      */
     public function __construct(
         \Psr\Log\LoggerInterface $logger,
         Client $client,
         OrderPayloadBuilder $payloadBuilder,
-        \Magento\Sales\Model\OrderFactory $orderFactory,
+        OrderRepositoryInterface $orderRepository,
         \Magento\Framework\Message\ManagerInterface $messageManager
     ) {
         $this->logger = $logger;
         $this->client = $client;
         $this->payloadBuilder = $payloadBuilder;
-        $this->orderFactory = $orderFactory;
+        $this->orderRepository = $orderRepository;
         $this->messageManager = $messageManager;
     }
 
@@ -86,8 +90,14 @@ class ProcessCreditMemoAfter implements ObserverInterface
         $creditMemo = $observer->getEvent()->getCreditmemo();
         /** @var \Magento\Sales\Model\Order $order */
         $order = $creditMemo->getOrder();
-        $getOrderData = $this->orderFactory->create()->load($order->getId());
-        $paypossibleOrderId = (string) $getOrderData->getPaypossibleOrderId();
+        try {
+            $storedOrder = $this->orderRepository->get((int) $order->getId());
+        } catch (NoSuchEntityException $e) {
+            return $this;
+        }
+        $paypossibleOrderId = $storedOrder instanceof DataObject
+            ? (string) $storedOrder->getData(OrderRepositoryPlugin::FIELD_NAME)
+            : '';
         if ($paypossibleOrderId === '') {
             return $this;
         }
