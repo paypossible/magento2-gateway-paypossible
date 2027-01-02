@@ -12,6 +12,7 @@ namespace PayPossible\PaymentGateway\Model;
 
 use Magento\Customer\Model\Group;
 use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\Exception\AlreadyExistsException;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
@@ -315,10 +316,19 @@ class CallbackProcessor
                 ->setCustomerGroupId(Group::NOT_LOGGED_IN_ID);
         }
         $quote->getPayment()->setMethod(PaymentMethod::METHOD_CODE);
+        // Not saved with the quote (it has no such column): Observer\SetPayPossibleOrderIdOnOrder copies it onto the
+        // order before the order is saved, so sales_order's unique key refuses a second order for this id (#12).
+        $quote->setData('paypossible_order_id', $orderId);
 
-        $magentoOrder = $this->quoteManagement->submit($quote);
-        $magentoOrder->setData('paypossible_order_id', $orderId);
-        $this->orderRepository->save($magentoOrder);
+        try {
+            $magentoOrder = $this->quoteManagement->submit($quote);
+        } catch (AlreadyExistsException $e) {
+            if (!$this->isAlreadyPlaced($orderId)) {
+                throw $e;
+            }
+            $this->logger->info(sprintf('PayPossible order %s was placed by another delivery', $orderId));
+            return self::RESULT_DUPLICATE;
+        }
 
         $this->logger->info(sprintf(
             'PayPossible order %s placed as Magento order %s for quote %s',

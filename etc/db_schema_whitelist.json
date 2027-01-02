@@ -13,6 +13,9 @@
         },
         "index": {
             "SALES_ORDER_PAYPOSSIBLE_ORDER_ID": true
+        },
+        "constraint": {
+            "SALES_ORDER_PAYPOSSIBLE_ORDER_ID": true
         }
     }
 }

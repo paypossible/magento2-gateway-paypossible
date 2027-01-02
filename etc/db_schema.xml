@@ -18,8 +18,9 @@
     </table>
     <table name="sales_order" resource="sales" engine="innodb" comment="Sales Order">
         <column xsi:type="varchar" name="paypossible_order_id" nullable="true" length="255" comment="PayPossible Order Id"/>
-        <index referenceId="SALES_ORDER_PAYPOSSIBLE_ORDER_ID" indexType="btree">
+        <!-- One Magento order per PayPossible order (#12). NULLs, i.e. other payment methods, don't collide. -->
+        <constraint xsi:type="unique" referenceId="SALES_ORDER_PAYPOSSIBLE_ORDER_ID">
             <column name="paypossible_order_id"/>
-        </index>
+        </constraint>
     </table>
 </schema>
