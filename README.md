@@ -135,7 +135,11 @@ vendor/bin/phpstan analyse
 ```
 
 - **The baseline:** findings that existed in the tests when PHPStan was added are listed in `phpstan-baseline.neon`, and don't fail the run. Production code has none. One test file is excluded from analysis instead; `phpstan.neon.dist` says why. A baseline entry that no longer matches does fail it, so after fixing one, regenerate the file with `vendor/bin/phpstan analyse --generate-baseline phpstan-baseline.neon`. Only regenerate it to remove entries, never to hide a new finding.
-- **Pinned versions:** `phpstan/phpstan` and `bitexpert/phpstan-magento` are pinned to exact versions in `composer.json`. CI resolves dependencies afresh, so a new PHPStan release would otherwise change the findings without any change here. Bump them in their own PR, with the baseline regenerated.
+- **Pinned versions:** `phpstan/phpstan` and `bitexpert/phpstan-magento` are pinned to exact versions in `composer.json`. Otherwise any `composer update`, such as the PHP 8.5 one below or a lock refresh, could pull in a PHPStan release that changes the findings. Bump them in their own PR, with the baseline regenerated.
+
+### Packaging
+
+Stores install the module from `git archive` of a release tag, which is what Packagist and GitHub serve. `.gitattributes` marks tests, `dev/`, CI and tool configs, and `composer.lock` as `export-ignore`, so they aren't installed. `dev/check-package.sh` checks the archive's top-level contents against an allowlist (commit first; it reads `HEAD`). When you add a top-level file or directory, either add it to that allowlist, if stores need it, or mark it `export-ignore`.
 
 ### Testing
 
@@ -146,7 +150,7 @@ composer install
 vendor/bin/phpunit
 ```
 
-The committed `composer.lock` is resolved for PHP 8.2 (`config.platform`) against Magento 2.4.8 libraries, so it installs on PHP 8.2–8.4. On PHP 8.5, run `composer update` instead of `composer install`, which resolves Magento 2.4.9 libraries. Don't commit that lock.
+`composer.json` and the committed `composer.lock` resolve Magento's packages from the public [Mage-OS mirror](https://mirror.mage-os.org/), so no Magento Marketplace keys are needed. The lock is resolved for PHP 8.2 (`config.platform`) against Magento 2.4.8 libraries, so it installs on PHP 8.2–8.4. On PHP 8.5, run `composer update` instead of `composer install`, which resolves Magento 2.4.9 libraries. Don't commit that lock.
 
 To run the tests against a specific Magento release, with the PHPUnit that release uses, run:
 
@@ -164,7 +168,7 @@ On PHPUnit 12 (2.4.9) the script fails the run if any test creates a mock withou
 
 GitHub Actions runs these checks on every pull request and on every push to `main`:
 
-- **`static`** (`.github/workflows/static.yml`): `php -l` on PHP 8.2–8.5, then `composer validate --strict`, `phpcs`, PHPStan, `dev/check-dependencies.sh` and `shellcheck`. This job resolves dependencies from the Mage-OS mirror and ignores `composer.lock`, so it needs no Marketplace keys.
+- **`static`** (`.github/workflows/static.yml`): `php -l` on PHP 8.2–8.5, then `composer validate --strict`, `dev/check-package.sh`, `phpcs`, PHPStan, `dev/check-dependencies.sh` and `shellcheck`. It installs from `composer.lock`, from the Mage-OS mirror, so it needs no Marketplace keys.
 - **`unit`** (`.github/workflows/unit.yml`): `dev/run-unit-tests.sh` on each Magento and PHP version in the [Supported versions](#supported-versions) table's "tested in CI" column.
 - **`install`** (`.github/workflows/install.yml`): `dev/run-install-test.sh` on the same Magento and PHP versions, with MariaDB and OpenSearch service containers. It installs the module into a real Magento project and runs:
   - `setup:install`, `setup:upgrade` and `setup:db:status`;
