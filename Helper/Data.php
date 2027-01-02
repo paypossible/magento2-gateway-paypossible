@@ -95,7 +95,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     /**
      * Get a payment/paypossible/* config value for the current store. The merchant id and token are decrypted.
      *
-     * @param int $field Field name under payment/paypossible
+     * @param string|false $field Field name under payment/paypossible
      * @return mixed The config value, or null when no field is given
      */
     public function getConfigValue($field = false)
@@ -122,7 +122,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     /**
      * Get the PayPossible host for the configured mode: the test domain in test mode, else the live domain.
      *
-     * @return string|null
+     * @return int
      */
     public function getApiUrl()
     {
