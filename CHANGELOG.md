@@ -40,6 +40,10 @@
 
 ### Changed
 
+- A PayPossible order id can now be on only one Magento order, enforced by a unique key on
+  `sales_order.paypossible_order_id`. It backs up the callback's per-order lock. The id is now stored as the order is
+  placed, rather than saved onto it afterwards, so a duplicate order is refused outright, instead of being created
+  without the id.
 - Composer installs no longer include the module's tests and development tooling (`Test/`, `dev/`, CI and tool
   configs, `composer.lock`). Only the module's code, configuration, templates, `README.md` and `CHANGELOG.md` are
   installed.

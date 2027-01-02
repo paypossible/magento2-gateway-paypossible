@@ -12,6 +12,7 @@ namespace PayPossible\PaymentGateway\Test\Unit\Model;
 
 use Magento\Framework\Api\SearchCriteria;
 use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\Exception\AlreadyExistsException;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Api\Data\CartSearchResultsInterface;
@@ -216,14 +217,44 @@ class CallbackProcessorTest extends TestCase
     {
         $quote = $this->givenQuote('95.79');
         $this->givenApiOrder();
-        $order = $this->partialStub(Order::class);
-        $this->quoteManagement->expects($this->once())->method('submit')->with($quote)->willReturn($order);
-        $this->useMockOrderRepository()->expects($this->once())->method('save')->with($order);
+        $idAtSubmit = null;
+        $this->quoteManagement->expects($this->once())->method('submit')->with($quote)
+            ->willReturnCallback(function (Quote $quote) use (&$idAtSubmit) {
+                // SetPayPossibleOrderIdOnOrder copies it onto the order before the order is saved.
+                $idAtSubmit = $quote->getData('paypossible_order_id');
+                return $this->partialStub(Order::class);
+            });
+        // Stored as the order is placed, so no second save.
+        $this->useMockOrderRepository()->expects($this->never())->method('save');
 
         $result = $this->processor()->process(['type' => 'order', 'id' => self::ORDER_ID, 'status' => 'approved']);
 
         $this->assertSame(CallbackProcessor::RESULT_PLACED, $result);
-        $this->assertSame(self::ORDER_ID, $order->getData('paypossible_order_id'));
+        $this->assertSame(self::ORDER_ID, $idAtSubmit);
+    }
+
+    public function testOrderTheDatabaseRefusesAsADuplicateIsReportedAsDuplicate(): void
+    {
+        // Another delivery placed it between the check and the insert; the unique key refused this one.
+        $this->givenQuote('95.79');
+        $this->givenApiOrder();
+        $this->quoteManagement->expects($this->once())->method('submit')->willReturnCallback(function () {
+            $this->existingOrderCount = 1;
+            throw new AlreadyExistsException(__('Unique constraint violation found'));
+        });
+
+        $this->assertSame(CallbackProcessor::RESULT_DUPLICATE, $this->process());
+    }
+
+    public function testOtherUniqueViolationIsRethrown(): void
+    {
+        $this->givenQuote('95.79');
+        $this->givenApiOrder();
+        $this->quoteManagement->expects($this->once())->method('submit')
+            ->willThrowException(new AlreadyExistsException(__('Unique constraint violation found')));
+        $this->expectException(AlreadyExistsException::class);
+
+        $this->process();
     }
 
     public function testGuestQuoteIsSubmittedAsGuestWithPayPossiblePayment(): void
