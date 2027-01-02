@@ -86,6 +86,53 @@ class ClientTest extends TestCase
     }
 
     /**
+     * @return array<string,array{string,string}>
+     */
+    public static function leadAndLoanProvider(): array
+    {
+        return [
+            'lead' => ['getLead', 'leads'],
+            'loan' => ['getLoan', 'loans'],
+        ];
+    }
+
+    /**
+     * @dataProvider leadAndLoanProvider
+     */
+    #[DataProvider('leadAndLoanProvider')]
+    public function testLeadAndLoanAreFetchedWithTheStoresHostAndToken(string $method, string $resource): void
+    {
+        $this->givenResponse(200, ['id' => self::ORDER_ID]);
+        $this->curl->expects($this->once())->method('get')
+            ->with("https://app.paypossible.com/api/v1/$resource/" . self::ORDER_ID . '/');
+
+        $this->assertSame(['id' => self::ORDER_ID], $this->client->$method(self::ORDER_ID, 2));
+        $this->assertSame('Token store-two-token', $this->headers['Authorization']);
+    }
+
+    /**
+     * Client method names for the lead and loan lookups.
+     *
+     * @return array<string,array{string}>
+     */
+    public static function leadAndLoanMethodProvider(): array
+    {
+        return array_map(static fn (array $row): array => [$row[0]], self::leadAndLoanProvider());
+    }
+
+    /**
+     * @dataProvider leadAndLoanMethodProvider
+     */
+    #[DataProvider('leadAndLoanMethodProvider')]
+    public function testLeadAndLoanRejectUnsafeIdWithoutCallingApi(string $method): void
+    {
+        $this->curl->expects($this->never())->method('get');
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->client->$method('x/../../merchants/1');
+    }
+
+    /**
      * @return array
      */
     public static function unsafeIdProvider(): array

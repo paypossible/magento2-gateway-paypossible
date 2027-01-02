@@ -17,7 +17,6 @@ use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\QuoteManagement;
 use Magento\Sales\Api\OrderRepositoryInterface;
-use PayPossible\PaymentGateway\Helper\Data;
 use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
@@ -73,9 +72,9 @@ class CallbackProcessor
     private $lockManager;
 
     /**
-     * @var Data
+     * @var Config
      */
-    private $helper;
+    private $config;
 
     /**
      * @var LoggerInterface
@@ -89,7 +88,7 @@ class CallbackProcessor
      * @param SearchCriteriaBuilder $searchCriteriaBuilder
      * @param QuoteManagement $quoteManagement
      * @param LockManagerInterface $lockManager
-     * @param Data $helper
+     * @param Config $config
      * @param LoggerInterface $logger
      */
     public function __construct(
@@ -99,7 +98,7 @@ class CallbackProcessor
         SearchCriteriaBuilder $searchCriteriaBuilder,
         QuoteManagement $quoteManagement,
         LockManagerInterface $lockManager,
-        Data $helper,
+        Config $config,
         LoggerInterface $logger
     ) {
         $this->client = $client;
@@ -108,7 +107,7 @@ class CallbackProcessor
         $this->searchCriteriaBuilder = $searchCriteriaBuilder;
         $this->quoteManagement = $quoteManagement;
         $this->lockManager = $lockManager;
-        $this->helper = $helper;
+        $this->config = $config;
         $this->logger = $logger;
     }
 
@@ -129,14 +128,30 @@ class CallbackProcessor
             return self::RESULT_IGNORED;
         }
 
+        return $this->processOrder($orderId);
+    }
+
+    /**
+     * Place the Magento order for a PayPossible order, if PayPossible reports it approved for a bound quote.
+     *
+     * Used by the webhook and by OrderRecovery, which finds orders the webhook missed.
+     *
+     * @param string $orderId PayPossible order id
+     * @param int|null $storeId The store whose merchant the order must belong to; null for the current store, which
+     *                          is right for the webhook, because it arrives on the store's own callback URL
+     * @return string One of the RESULT_* constants
+     * @throws \Exception When placing a verified order fails (e.g. an item is out of stock)
+     */
+    public function processOrder(string $orderId, ?int $storeId = null): string
+    {
         try {
-            $order = $this->client->getOrder($orderId);
+            $order = $this->client->getOrder($orderId, $storeId);
         } catch (\InvalidArgumentException $e) {
             return $this->reject($orderId, $e->getMessage());
         } catch (ApiException $e) {
-            // PayPossible doesn't retry webhooks, so a failed lookup here means this order needs manual attention.
+            // PayPossible doesn't retry webhooks. OrderRecovery tries again, when the shopper returns and from cron.
             $this->logger->error(sprintf(
-                'PayPossible order %s lookup failed, order not placed: %s %s',
+                'PayPossible order %s lookup failed, order not placed yet: %s %s',
                 $orderId,
                 $e->getMessage(),
                 $e->getResponseBody()
@@ -144,7 +159,18 @@ class CallbackProcessor
             return self::RESULT_REJECTED;
         }
 
-        $reason = $this->getOrderRejectionReason($order, $orderId);
+        if (($order['status'] ?? null) !== self::APPROVED && ($order['id'] ?? null) === $orderId) {
+            // Not yet (or no longer) approved: expected while the shopper applies, so not a warning.
+            $this->logger->info(sprintf(
+                'PayPossible order %s not placed: status is "%s", not "%s"',
+                $orderId,
+                $order['status'] ?? '',
+                self::APPROVED
+            ));
+            return self::RESULT_REJECTED;
+        }
+
+        $reason = $this->getOrderRejectionReason($order, $orderId, $storeId);
         if ($reason !== null) {
             return $this->reject($orderId, $reason);
         }
@@ -163,9 +189,10 @@ class CallbackProcessor
      *
      * @param array<string,mixed> $order API order
      * @param string $requestedId The id the webhook named
+     * @param int|null $storeId The store whose merchant the order must belong to
      * @return string|null Why the order must not be placed, or null when it may be
      */
-    private function getOrderRejectionReason(array $order, string $requestedId): ?string
+    private function getOrderRejectionReason(array $order, string $requestedId, ?int $storeId): ?string
     {
         if (($order['id'] ?? null) !== $requestedId) {
             return 'API returned a different order';
@@ -173,7 +200,7 @@ class CallbackProcessor
         if (($order['status'] ?? null) !== self::APPROVED) {
             return sprintf('status is "%s", not "%s"', $order['status'] ?? '', self::APPROVED);
         }
-        $merchantId = (string) $this->helper->getConfigValue('merchant_id');
+        $merchantId = $this->config->getMerchantId($storeId);
         if (!(new OrderMerchant($order))->is($merchantId)) {
             return 'order belongs to another merchant';
         }

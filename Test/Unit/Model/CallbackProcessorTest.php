@@ -22,11 +22,11 @@ use Magento\Quote\Model\QuoteManagement;
 use Magento\Sales\Api\Data\OrderSearchResultInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
-use PayPossible\PaymentGateway\Helper\Data;
 use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\CallbackProcessor;
+use PayPossible\PaymentGateway\Model\Config;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
@@ -90,9 +90,19 @@ class CallbackProcessorTest extends TestCase
     private $searchCriteriaBuilder;
 
     /**
-     * @var Data
+     * @var Config
      */
-    private $helper;
+    private $config;
+
+    /**
+     * @var LoggerInterface|MockObject
+     */
+    private $logger;
+
+    /**
+     * @var array<int,int|null> The store id of each getOrder() call.
+     */
+    private $lookupStores = [];
 
     /**
      * @var CallbackProcessor|null Built on first use, from the doubles the test has chosen.
@@ -119,8 +129,10 @@ class CallbackProcessorTest extends TestCase
             return $results;
         });
 
-        $this->helper = $this->createStub(Data::class);
-        $this->helper->method('getConfigValue')->willReturnMap([['merchant_id', self::MERCHANT_ID]]);
+        // The current store is MERCHANT_ID; store 2, another website, is another PayPossible merchant.
+        $this->config = $this->createStub(Config::class);
+        $this->config->method('getMerchantId')->willReturnMap([[null, self::MERCHANT_ID], [2, 'merchant-2']]);
+        $this->logger = $this->createStub(LoggerInterface::class);
     }
 
     /**
@@ -137,8 +149,8 @@ class CallbackProcessorTest extends TestCase
             $this->searchCriteriaBuilder,
             $this->quoteManagement,
             $this->lockManager,
-            $this->helper,
-            $this->createStub(LoggerInterface::class)
+            $this->config,
+            $this->logger
         );
     }
 
@@ -307,6 +319,32 @@ class CallbackProcessorTest extends TestCase
         $this->assertSame(CallbackProcessor::RESULT_REJECTED, $this->process());
     }
 
+    public function testPendingApplicationIsLoggedAsInfoNotAsAWarning(): void
+    {
+        // Expected while the shopper is still applying; recovery asks about it every 15 minutes.
+        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->givenQuote('95.79');
+        $this->givenApiOrder(['status' => 'pending']);
+        $this->quoteManagement->expects($this->never())->method('submit');
+        $this->logger->expects($this->never())->method('warning');
+        $this->logger->expects($this->once())->method('info');
+
+        $this->process();
+    }
+
+    public function testOrderOnAnotherWebsiteIsFetchedAndCheckedWithThatWebsitesMerchant(): void
+    {
+        $quote = $this->givenQuote('95.79');
+        $this->givenApiOrder(['merchant' => ['id' => '4d1efda3-0000-4440-81a1-76803a6ad8a2', 'code' => 'merchant-2']]);
+        $this->quoteManagement->expects($this->once())->method('submit')->with($quote)
+            ->willReturn($this->partialStub(Order::class));
+
+        $result = $this->processor()->processOrder(self::ORDER_ID, 2);
+
+        $this->assertSame(CallbackProcessor::RESULT_PLACED, $result);
+        $this->assertSame([2], $this->lookupStores);
+    }
+
     public function testWebhookStatusIsNotTrusted(): void
     {
         $this->givenQuote('95.79');
@@ -461,7 +499,8 @@ class CallbackProcessorTest extends TestCase
             'total' => '95.79',
         ], $overrides);
         // A stub can't use with(); check the requested id here instead.
-        $this->client->method('getOrder')->willReturnCallback(function (string $id) use ($order): array {
+        $this->client->method('getOrder')->willReturnCallback(function (string $id, ?int $storeId = null) use ($order) {
+            $this->lookupStores[] = $storeId;
             if ($id !== self::ORDER_ID) {
                 throw new \UnexpectedValueException("Unexpected getOrder('$id')");
             }

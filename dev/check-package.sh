@@ -12,6 +12,7 @@ cd "$(dirname "$0")/.."
 expected='CHANGELOG.md
 Console
 Controller
+Cron
 Helper
 Model
 Observer

@@ -17,6 +17,17 @@
   what PayPossible's merchant URLs and the module's lead requests use. So a genuine approval could be rejected as
   "order belongs to another merchant", and the audit could flag every order. They now compare the order's merchant
   code.
+- An approved PayPossible application no longer goes without an order when PayPossible's callback can't reach
+  PayPossible's API, for example during a timeout. PayPossible doesn't retry callbacks. The module now asks
+  PayPossible for the order itself, through the lead's loans, and places it with the same checks as the callback:
+  - when the shopper returns to the store from PayPossible;
+  - every 15 minutes, from cron, for carts whose application started in the last 7 days.
+
+  **Requires the store's cron to be running.**
+- Shoppers returning from PayPossible now see the order success page once their order is placed. Before, the
+  order was placed in the background, so Magento found no order in their session and showed the cart. If the
+  application hasn't been approved yet, they see the cart with a notice saying it's still being processed.
+- A PayPossible callback for an order that isn't approved yet is now logged as information, not as a warning.
 - On stores with more than one website, shipping, cancelling and refunding a PayPossible order, the refund check and
   `paypossible:audit-orders` now use the PayPossible settings of the order's website: its API token, merchant details
   and Test Mode. Before, they always used the default website's, because the admin and the command line never switch

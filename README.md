@@ -85,6 +85,16 @@ as `approved`, for this merchant, for the lead created for the cart, and for the
 Lead and loan updates, and repeated deliveries of the same order, are acknowledged and ignored. Every
 decision is logged to `var/log/paypossible.log`.
 
+PayPossible doesn't retry a callback, so if the order lookup fails the module recovers the order itself. It
+asks PayPossible for the lead's loans (`GET /api/v1/leads/:id/`), then each loan's orders
+(`GET /api/v1/loans/:id/`), and puts each order through the same checks as a callback:
+
+- **When the shopper returns** from PayPossible (`paypossible/payment/redirect`). If an order has been
+  placed for their cart, they see Magento's order success page. If not, they see the cart with a notice
+  that their application is still being processed.
+- **Every 15 minutes, from cron** (`paypossible_recover_orders`), for active carts whose application
+  started in the last 7 days. This needs the store's cron to be running (`bin/magento cron:run`).
+
 ## Shipments
 
 PayPossible is told about a shipment once, for the whole order. So the module waits for the shipment

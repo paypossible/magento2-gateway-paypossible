@@ -6,6 +6,7 @@
         "Magento\\Framework\\Controller\\Result\\RawFactory",
         "Magento\\Framework\\HTTP\\Client\\CurlFactory",
         "Magento\\Sales\\Model\\OrderFactory",
+        "Magento\\Quote\\Model\\ResourceModel\\Quote\\CollectionFactory",
         "Magento\\Sales\\Api\\Data\\OrderExtensionFactory"
     ]
 }

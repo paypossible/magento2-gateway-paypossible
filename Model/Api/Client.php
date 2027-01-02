@@ -85,6 +85,34 @@ class Client
     }
 
     /**
+     * Fetch a lead (application). Its `loans` lead to its orders.
+     *
+     * @param string $leadId
+     * @param int|null $storeId The store the lead was created in, whose merchant credentials to use
+     * @return array<string,mixed>
+     * @throws \InvalidArgumentException When the id could alter the request path
+     * @throws ApiException
+     */
+    public function getLead(string $leadId, ?int $storeId = null): array
+    {
+        return $this->request('GET', 'leads/' . $this->assertSafeId($leadId) . '/', null, true, $storeId);
+    }
+
+    /**
+     * Fetch a loan. Its `orders` are the PayPossible orders financed by it.
+     *
+     * @param string $loanId
+     * @param int|null $storeId The store the loan's lead was created in, whose merchant credentials to use
+     * @return array<string,mixed>
+     * @throws \InvalidArgumentException When the id could alter the request path
+     * @throws ApiException
+     */
+    public function getLoan(string $loanId, ?int $storeId = null): array
+    {
+        return $this->request('GET', 'loans/' . $this->assertSafeId($loanId) . '/', null, true, $storeId);
+    }
+
+    /**
      * Tell PayPossible the order has shipped.
      *
      * @param string $orderId

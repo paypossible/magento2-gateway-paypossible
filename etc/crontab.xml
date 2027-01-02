@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * PayPossible PaymentGateway.
+ *
+ * @category  PayPossible
+ * @package   PayPossible_PaymentGateway
+ * @author    PayPossible PaymentGateway
+ * @copyright PayPossible PaymentGateway
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <!-- Places approved PayPossible orders whose webhook didn't arrive or couldn't reach the API. -->
+        <job name="paypossible_recover_orders" instance="PayPossible\PaymentGateway\Cron\RecoverOrders" method="execute">
+            <schedule>*/15 * * * *</schedule>
+        </job>
+    </group>
+</config>
