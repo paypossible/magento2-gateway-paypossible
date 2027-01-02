@@ -8,8 +8,7 @@ define(
         'Magento_Checkout/js/model/quote',
         'Magento_Customer/js/customer-data',
         'mage/translate',
-        'Magento_Checkout/js/action/set-billing-address',
-        'Magento_Ui/js/model/messageList'
+        'Magento_Checkout/js/action/set-payment-information'
     ],
     function (
         ko,
@@ -20,8 +19,7 @@ define(
         quote,
         customerData,
         $t,
-        setBillingAddressAction,
-        globalMessageList
+        setPaymentInformationAction
     ) {
         'use strict';
         var paypossibleConfig = window.checkoutConfig.payment.paypossible;
@@ -68,27 +66,32 @@ define(
                 } else {
                     var email = that.getEmail();
                 }
-                if (quote.isVirtual()) {
-                    setBillingAddressAction(globalMessageList);
-                }
-                $.ajax({
-                    url: paypossibleConfig.get_cart_url,
-                    dataType:'json',
-                    contentType: "application/json",
-                    method: 'get',
-                    data: {
-                        'email' : email
-                    },
-                    success: function (response) {
-                        if (response.id) {
-                            deferred.resolve(response);
-                        } else {
-                            deferred.reject(response);
+                // Save the billing address and PayPossible as the quote's payment method first: GetCart only starts an
+                // application for a quote whose payment method is PayPossible. On failure, Magento shows its own message.
+                setPaymentInformationAction(that.messageContainer, that.getData()).done(function () {
+                    // set-payment-information stops the page loader when it finishes; keep it up until the redirect.
+                    $('body').trigger('processStart');
+                    $.ajax({
+                        url: paypossibleConfig.get_cart_url,
+                        dataType: 'json',
+                        method: 'post',
+                        data: {
+                            'email': email,
+                            'form_key': window.checkoutConfig.formKey
+                        },
+                        success: function (response) {
+                            if (response.id) {
+                                deferred.resolve(response);
+                            } else {
+                                deferred.reject(response);
+                            }
+                        },
+                        error: function (error) {
+                            deferred.reject(error);
                         }
-                    },
-                    error: function (error) {
-                        deferred.reject(error);
-                    }
+                    });
+                }).fail(function () {
+                    $('body').trigger('processStop');
                 });
 
                 deferred.promise().then(

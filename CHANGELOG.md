@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Security
+
+- The checkout's PayPossible endpoint (`paypossible/payment/getCart`) now accepts only a POST with the form key, and
+  starts an application only while PayPossible is enabled, for an active quote with items whose payment method is
+  PayPossible. The checkout saves the payment method first. Before, any page could send a shopper's browser to the
+  URL in the middle of an application and bind their quote to a new lead. Their real approval then placed no order,
+  and for a guest the quote's email could be replaced.
+
 ### Changed
 
 - Composer installs no longer include the module's tests and development tooling (`Test/`, `dev/`, CI and tool
