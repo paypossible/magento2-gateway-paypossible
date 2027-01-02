@@ -15,8 +15,8 @@
 - PayPossible callbacks and `paypossible:audit-orders` now recognise the store's own orders. They compared the
   Merchant ID setting with the order's merchant `id`, a UUID. But the setting holds the merchant's code, which is
   what PayPossible's merchant URLs and the module's lead requests use. So a genuine approval could be rejected as
-  "order belongs to another merchant", and the audit could flag every order. The order's merchant now matches on
-  its code or its id.
+  "order belongs to another merchant", and the audit could flag every order. They now compare the order's merchant
+  code.
 - On stores with more than one website, shipping, cancelling and refunding a PayPossible order, the refund check and
   `paypossible:audit-orders` now use the PayPossible settings of the order's website: its API token, merchant details
   and Test Mode. Before, they always used the default website's, because the admin and the command line never switch

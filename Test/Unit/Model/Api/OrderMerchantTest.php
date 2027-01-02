@@ -27,10 +27,11 @@ class OrderMerchantTest extends TestCase
         $merchant = ['id' => self::UUID, 'code' => 'acme-furniture', 'name' => 'Acme Furniture'];
         return [
             'setting is the code' => [['merchant' => $merchant], 'acme-furniture', true],
-            'setting is the UUID' => [['merchant' => $merchant], self::UUID, true],
+            // v1 only accepts the code, so a UUID in the setting isn't a valid Merchant ID.
+            'setting is the UUID' => [['merchant' => $merchant], self::UUID, false],
             'another merchant' => [['merchant' => $merchant], 'other-store', false],
             'setting empty' => [['merchant' => $merchant], '', false],
-            'merchant without code or id' => [['merchant' => ['name' => 'Acme Furniture']], 'acme-furniture', false],
+            'merchant without a code' => [['merchant' => ['id' => 'acme-furniture']], 'acme-furniture', false],
             'merchant is a URL string' => [
                 ['merchant' => 'https://x/merchants/acme-furniture/'],
                 'acme-furniture',

@@ -338,14 +338,14 @@ class CallbackProcessorTest extends TestCase
         $this->assertSame(CallbackProcessor::RESULT_REJECTED, $this->process());
     }
 
-    public function testOrderIsAlsoMatchedOnTheMerchantUuid(): void
+    public function testOrderIsMatchedOnTheMerchantCodeNotItsUuid(): void
     {
-        // For a store whose Merchant ID setting holds the UUID rather than the code.
+        // Another merchant whose UUID happens to equal our code must not pass.
         $this->givenQuote('95.79');
         $this->givenApiOrder(['merchant' => ['id' => self::MERCHANT_ID, 'code' => 'another-code']]);
-        $this->quoteManagement->expects($this->once())->method('submit')->willReturn($this->partialStub(Order::class));
+        $this->quoteManagement->expects($this->never())->method('submit');
 
-        $this->assertSame(CallbackProcessor::RESULT_PLACED, $this->process());
+        $this->assertSame(CallbackProcessor::RESULT_REJECTED, $this->process());
     }
 
     public function testOrderWhoseLeadIsNotBoundToAnyQuoteIsRejected(): void
