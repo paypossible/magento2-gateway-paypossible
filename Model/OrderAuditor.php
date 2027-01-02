@@ -14,7 +14,6 @@ use Magento\Framework\DataObject;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Sales\Model\Order;
-use PayPossible\PaymentGateway\Helper\Data;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 
@@ -66,12 +65,13 @@ class OrderAuditor
     private $quoteRepository;
 
     /**
-     * @var Data
+     * @var Config
      */
-    private $helper;
+    private $config;
 
     /**
-     * [API order or null, problems] for each PayPossible order id, so each is fetched once.
+     * [API order or null, problems] for each store and PayPossible order id, so each is fetched once with the
+     * credentials of the order's website.
      *
      * @var array<string,array{0:array<string,mixed>|null,1:array<string,string>}>
      */
@@ -80,13 +80,13 @@ class OrderAuditor
     /**
      * @param Client $client
      * @param CartRepositoryInterface $quoteRepository
-     * @param Data $helper
+     * @param Config $config
      */
-    public function __construct(Client $client, CartRepositoryInterface $quoteRepository, Data $helper)
+    public function __construct(Client $client, CartRepositoryInterface $quoteRepository, Config $config)
     {
         $this->client = $client;
         $this->quoteRepository = $quoteRepository;
-        $this->helper = $helper;
+        $this->config = $config;
     }
 
     /**
@@ -137,7 +137,9 @@ class OrderAuditor
      */
     private function checkAgainstApi(Order $order, string $payPossibleOrderId): array
     {
-        [$apiOrder, $fetchProblems] = $this->fetch($payPossibleOrderId);
+        // Each website may be a different PayPossible merchant, with its own token.
+        $storeId = Config::storeIdOf($order);
+        [$apiOrder, $fetchProblems] = $this->fetch($payPossibleOrderId, $storeId);
         if ($apiOrder === null) {
             return [null, $fetchProblems];
         }
@@ -149,7 +151,7 @@ class OrderAuditor
         } elseif (!in_array($status, self::APPROVED_OR_LATER, true)) {
             $problems[self::NOT_APPROVED] = sprintf('PayPossible order was never approved (status "%s")', $status);
         }
-        if ($this->getNestedId($apiOrder, 'merchant') !== (string) $this->helper->getConfigValue('merchant_id')) {
+        if ($this->getNestedId($apiOrder, 'merchant') !== $this->config->getMerchantId($storeId)) {
             $problems[self::OTHER_MERCHANT] = 'PayPossible order belongs to another merchant';
         }
         if ($this->toCents($apiOrder['total'] ?? null) !== $this->toCents($order->getBaseGrandTotal())) {
@@ -174,21 +176,23 @@ class OrderAuditor
      * Fetch a PayPossible order once per audit.
      *
      * @param string $payPossibleOrderId
+     * @param int|null $storeId The order's store, whose credentials to fetch with
      * @return array{0:array<string,mixed>|null,1:array<string,string>} [API order or null,
      *         [problem code => description] when it couldn't be fetched]
      */
-    private function fetch(string $payPossibleOrderId): array
+    private function fetch(string $payPossibleOrderId, ?int $storeId): array
     {
-        if (!array_key_exists($payPossibleOrderId, $this->fetched)) {
+        $key = $storeId . '|' . $payPossibleOrderId;
+        if (!array_key_exists($key, $this->fetched)) {
             try {
-                $this->fetched[$payPossibleOrderId] = [$this->client->getOrder($payPossibleOrderId), []];
+                $this->fetched[$key] = [$this->client->getOrder($payPossibleOrderId, $storeId), []];
             } catch (\InvalidArgumentException $e) {
-                $this->fetched[$payPossibleOrderId] = [
+                $this->fetched[$key] = [
                     null,
                     [self::INVALID_ID => 'Stored id is not a valid PayPossible order id'],
                 ];
             } catch (ApiException $e) {
-                $this->fetched[$payPossibleOrderId] = [
+                $this->fetched[$key] = [
                     null,
                     $e->getHttpStatus() === 404
                         ? [self::UNKNOWN_TO_PAYPOSSIBLE => 'PayPossible has no such order for this merchant']
@@ -196,7 +200,7 @@ class OrderAuditor
                 ];
             }
         }
-        return $this->fetched[$payPossibleOrderId];
+        return $this->fetched[$key];
     }
 
     /**

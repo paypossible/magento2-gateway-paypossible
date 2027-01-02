@@ -22,6 +22,7 @@ use Magento\Sales\Api\OrderManagementInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Config;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 use Psr\Log\LoggerInterface;
 
@@ -144,7 +145,11 @@ class Cancel extends \Magento\Sales\Controller\Adminhtml\Order implements HttpPo
     private function cancelAtPayPossible($order, string $paypossibleOrderId): bool
     {
         try {
-            $response = $this->client->cancelOrder($paypossibleOrderId, $this->payloadBuilder->build($order));
+            $response = $this->client->cancelOrder(
+                $paypossibleOrderId,
+                $this->payloadBuilder->build($order),
+                Config::storeIdOf($order)
+            );
         } catch (\InvalidArgumentException $e) {
             // Nothing PayPossible could hold, e.g. an id stored by a forged callback: don't trap the order open.
             return $this->allowLocalCancel(__(

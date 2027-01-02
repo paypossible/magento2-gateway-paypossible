@@ -13,7 +13,7 @@ namespace PayPossible\PaymentGateway\Test\Unit\Model;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Address;
 use Magento\Sales\Model\Order\Item;
-use PayPossible\PaymentGateway\Helper\Data;
+use PayPossible\PaymentGateway\Model\Config;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
@@ -24,16 +24,17 @@ class OrderPayloadBuilderTest extends TestCase
 
     public function testBuildsTheBodySentWithShipCancelAndRefund(): void
     {
-        $helper = $this->createStub(Data::class);
-        $helper->method('getConfigValue')->willReturnMap([
-            ['merchant_id', 'merchant-1'],
-            ['merchant_name', 'Acme'],
-            ['merchant_address', '18th street'],
-            ['merchant_city', 'San Francisco'],
-            ['merchant_state', 'CA'],
-            ['merchant_postal_code', '94105'],
-            ['merchant_email', 'merchant@example.test'],
-            ['merchant_phone', '5555550100'],
+        // Only store 2, the order's store, has these settings: the merchant block must be read for the order's store.
+        $config = $this->createStub(Config::class);
+        $config->method('getMerchantId')->willReturnMap([[2, 'merchant-1']]);
+        $config->method('getValue')->willReturnMap([
+            ['merchant_name', 2, 'Acme'],
+            ['merchant_address', 2, '18th street'],
+            ['merchant_city', 2, 'San Francisco'],
+            ['merchant_state', 2, 'CA'],
+            ['merchant_postal_code', 2, '94105'],
+            ['merchant_email', 2, 'merchant@example.test'],
+            ['merchant_phone', 2, '5555550100'],
         ]);
 
         $item = $this->partialStub(Item::class);
@@ -45,7 +46,12 @@ class OrderPayloadBuilderTest extends TestCase
         $order = $this->partialStub(Order::class, ['getAllVisibleItems', 'getBillingAddress']);
         $order->method('getAllVisibleItems')->willReturn([$item]);
         $order->method('getBillingAddress')->willReturn($billing);
-        $order->setData(['customer_firstname' => 'Ann', 'customer_lastname' => 'Smith', 'grand_total' => '50.00']);
+        $order->setData([
+            'customer_firstname' => 'Ann',
+            'customer_lastname' => 'Smith',
+            'grand_total' => '50.00',
+            'store_id' => 2,
+        ]);
 
         $this->assertSame(
             [
@@ -66,7 +72,7 @@ class OrderPayloadBuilderTest extends TestCase
                 // Order\Item::getPrice() returns a float.
                 'items' => [['description' => 'Chair', 'quantity' => 2, 'price' => 25.0, 'sku' => 'CH-1']],
             ],
-            (new OrderPayloadBuilder($helper))->build($order)
+            (new OrderPayloadBuilder($config))->build($order)
         );
     }
 }

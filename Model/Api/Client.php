@@ -12,7 +12,7 @@ namespace PayPossible\PaymentGateway\Model\Api;
 
 use Magento\Framework\HTTP\Client\Curl;
 use Magento\Framework\HTTP\Client\CurlFactory;
-use PayPossible\PaymentGateway\Helper\Data;
+use PayPossible\PaymentGateway\Model\Config;
 
 /**
  * Server-side PayPossible v1 API client. The merchant token never leaves this class.
@@ -32,18 +32,18 @@ class Client
     private $curlFactory;
 
     /**
-     * @var Data
+     * @var Config
      */
-    private $helper;
+    private $config;
 
     /**
      * @param CurlFactory $curlFactory
-     * @param Data $helper
+     * @param Config $config
      */
-    public function __construct(CurlFactory $curlFactory, Data $helper)
+    public function __construct(CurlFactory $curlFactory, Config $config)
     {
         $this->curlFactory = $curlFactory;
-        $this->helper = $helper;
+        $this->config = $config;
     }
 
     /**
@@ -74,13 +74,14 @@ class Client
      * Fetch an order as PayPossible sees it.
      *
      * @param string $orderId
+     * @param int|null $storeId The order's store, whose merchant credentials to use; null for the current store
      * @return array<string,mixed>
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
-    public function getOrder(string $orderId): array
+    public function getOrder(string $orderId, ?int $storeId = null): array
     {
-        return $this->request('GET', 'orders/' . $this->assertSafeId($orderId) . '/');
+        return $this->request('GET', 'orders/' . $this->assertSafeId($orderId) . '/', null, true, $storeId);
     }
 
     /**
@@ -88,13 +89,14 @@ class Client
      *
      * @param string $orderId
      * @param array<string,mixed> $body
+     * @param int|null $storeId The order's store, whose merchant credentials to use; null for the current store
      * @return array<string,mixed> The order after the action
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
-    public function shipOrder(string $orderId, array $body): array
+    public function shipOrder(string $orderId, array $body, ?int $storeId = null): array
     {
-        return $this->postOrderAction($orderId, 'ship', $body);
+        return $this->postOrderAction($orderId, 'ship', $body, $storeId);
     }
 
     /**
@@ -102,13 +104,14 @@ class Client
      *
      * @param string $orderId
      * @param array<string,mixed> $body
+     * @param int|null $storeId The order's store, whose merchant credentials to use; null for the current store
      * @return array<string,mixed> The order after the action
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
-    public function cancelOrder(string $orderId, array $body): array
+    public function cancelOrder(string $orderId, array $body, ?int $storeId = null): array
     {
-        return $this->postOrderAction($orderId, 'cancel', $body);
+        return $this->postOrderAction($orderId, 'cancel', $body, $storeId);
     }
 
     /**
@@ -116,13 +119,14 @@ class Client
      *
      * @param string $orderId
      * @param array<string,mixed> $body
+     * @param int|null $storeId The order's store, whose merchant credentials to use; null for the current store
      * @return array<string,mixed> The order after the action
      * @throws \InvalidArgumentException When the id could alter the request path
      * @throws ApiException
      */
-    public function refundOrder(string $orderId, array $body): array
+    public function refundOrder(string $orderId, array $body, ?int $storeId = null): array
     {
-        return $this->postOrderAction($orderId, 'refund', $body);
+        return $this->postOrderAction($orderId, 'refund', $body, $storeId);
     }
 
     /**
@@ -131,13 +135,15 @@ class Client
      * @param string $orderId
      * @param string $action
      * @param array<string,mixed> $body
+     * @param int|null $storeId
      * @return array<string,mixed>
      * @throws \InvalidArgumentException
      * @throws ApiException
      */
-    private function postOrderAction(string $orderId, string $action, array $body): array
+    private function postOrderAction(string $orderId, string $action, array $body, ?int $storeId): array
     {
-        return $this->request('POST', 'orders/' . $this->assertSafeId($orderId) . '/' . $action . '/', $body);
+        $path = 'orders/' . $this->assertSafeId($orderId) . '/' . $action . '/';
+        return $this->request('POST', $path, $body, true, $storeId);
     }
 
     /**
@@ -162,12 +168,18 @@ class Client
      * @param string $path Relative to /api/v1/
      * @param array<string,mixed>|null $body
      * @param bool $authenticate
+     * @param int|null $storeId Whose host and merchant token to use; null for the current store
      * @return array<string,mixed>
      * @throws ApiException
      */
-    private function request(string $method, string $path, ?array $body = null, bool $authenticate = true): array
-    {
-        $url = sprintf('https://%s/api/v1/%s', $this->helper->getApiUrl(), $path);
+    private function request(
+        string $method,
+        string $path,
+        ?array $body = null,
+        bool $authenticate = true,
+        ?int $storeId = null
+    ): array {
+        $url = sprintf('https://%s/api/v1/%s', $this->config->getApiHost($storeId), $path);
 
         /** @var Curl $curl */
         $curl = $this->curlFactory->create();
@@ -175,7 +187,7 @@ class Client
         $curl->addHeader('Accept', 'application/json');
         $curl->addHeader('Content-Type', 'application/json');
         if ($authenticate) {
-            $curl->addHeader('Authorization', 'Token ' . $this->helper->getConfigValue('merchant_token'));
+            $curl->addHeader('Authorization', 'Token ' . $this->config->getMerchantToken($storeId));
         }
 
         try {

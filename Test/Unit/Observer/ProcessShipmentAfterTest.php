@@ -332,6 +332,19 @@ class ProcessShipmentAfterTest extends TestCase
         $this->observer()->execute($this->createEvent());
     }
 
+    public function testShipmentIsCheckedAndSentWithTheOrdersWebsiteCredentials(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $shipmentOrder = $this->createStub(Order::class);
+        $shipmentOrder->method('getStoreId')->willReturn('2');
+        $this->client->expects($this->once())->method('getOrder')->with(self::PP_ORDER_ID, 2)
+            ->willReturn($this->payPossibleOrder);
+        $this->client->expects($this->once())->method('shipOrder')->with(self::PP_ORDER_ID, ['items' => []], 2)
+            ->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'shipped']);
+
+        $this->observer()->execute($this->createEvent($shipmentOrder));
+    }
+
     public function testOrderMissingFromTheRepositoryIsNotSentToApi(): void
     {
         $this->client = $this->createMock(Client::class);

@@ -11,7 +11,6 @@
 namespace PayPossible\PaymentGateway\Model;
 
 use Magento\Sales\Model\Order;
-use PayPossible\PaymentGateway\Helper\Data;
 
 /**
  * Builds the body sent with ship, cancel and refund order actions.
@@ -19,16 +18,16 @@ use PayPossible\PaymentGateway\Helper\Data;
 class OrderPayloadBuilder
 {
     /**
-     * @var Data
+     * @var Config
      */
-    private $helper;
+    private $config;
 
     /**
-     * @param Data $helper
+     * @param Config $config
      */
-    public function __construct(Data $helper)
+    public function __construct(Config $config)
     {
-        $this->helper = $helper;
+        $this->config = $config;
     }
 
     /**
@@ -39,6 +38,8 @@ class OrderPayloadBuilder
      */
     public function build(Order $order): array
     {
+        // The merchant details of the order's website, which may be another merchant than the default website's.
+        $storeId = Config::storeIdOf($order);
         $lineItems = [];
         foreach ($order->getAllVisibleItems() as $item) {
             $lineItems[] = [
@@ -57,19 +58,19 @@ class OrderPayloadBuilder
                 'email' => $order->getBillingAddress()->getEmail()
             ],
             'merchant' => [
-                "name" => $this->helper->getConfigValue('merchant_name'),
-                'code' => $this->helper->getConfigValue('merchant_id'),
+                "name" => $this->config->getValue('merchant_name', $storeId),
+                'code' => $this->config->getMerchantId($storeId),
                 'address' => [
-                    'street1' => $this->helper->getConfigValue('merchant_address'),
-                    'city' => $this->helper->getConfigValue('merchant_city'),
-                    'state' => $this->helper->getConfigValue('merchant_state'),
-                    'zip' => $this->helper->getConfigValue('merchant_postal_code'),
+                    'street1' => $this->config->getValue('merchant_address', $storeId),
+                    'city' => $this->config->getValue('merchant_city', $storeId),
+                    'state' => $this->config->getValue('merchant_state', $storeId),
+                    'zip' => $this->config->getValue('merchant_postal_code', $storeId),
                 ],
                 "email" => [
-                    "email" => $this->helper->getConfigValue('merchant_email')
+                    "email" => $this->config->getValue('merchant_email', $storeId)
                 ],
                 "phone" => [
-                    "number" => $this->helper->getConfigValue('merchant_phone'),
+                    "number" => $this->config->getValue('merchant_phone', $storeId),
                     "primary" => true,
                 ]
             ],

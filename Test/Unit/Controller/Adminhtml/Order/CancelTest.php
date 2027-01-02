@@ -157,6 +157,18 @@ class CancelTest extends TestCase
         $this->controller()->execute();
     }
 
+    public function testOrderIsCancelledAtPayPossibleWithItsWebsitesCredentials(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->order->setData('store_id', 2);
+        $this->client->expects($this->once())->method('cancelOrder')
+            ->with(self::PP_ORDER_ID, ['items' => []], 2)
+            ->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'cancelling']);
+        $this->orderManagement->expects($this->once())->method('cancel')->with(7);
+
+        $this->controller()->execute();
+    }
+
     public function testOrderPayPossibleRefusesToCancelStaysOpen(): void
     {
         $this->messageManager = $this->createMock(ManagerInterface::class);

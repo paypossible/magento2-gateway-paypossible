@@ -10,6 +10,14 @@
   URL in the middle of an application and bind their quote to a new lead. Their real approval then placed no order,
   and for a guest the quote's email could be replaced.
 
+### Fixed
+
+- On stores with more than one website, shipping, cancelling and refunding a PayPossible order, the refund check and
+  `paypossible:audit-orders` now use the PayPossible settings of the order's website: its API token, merchant details
+  and Test Mode. Before, they always used the default website's, because the admin and the command line never switch
+  to the order's store. So another website's orders were sent with the wrong merchant's token, and the audit flagged
+  them as belonging to another merchant. Single-website stores aren't affected.
+
 ### Changed
 
 - Composer installs no longer include the module's tests and development tooling (`Test/`, `dev/`, CI and tool
