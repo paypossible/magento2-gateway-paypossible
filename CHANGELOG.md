@@ -28,6 +28,10 @@
   order was placed in the background, so Magento found no order in their session and showed the cart. If the
   application hasn't been approved yet, they see the cart with a notice saying it's still being processed.
 - A PayPossible callback for an order that isn't approved yet is now logged as information, not as a warning.
+- Refunds and completing shipments of PayPossible orders work again. 1.1.1 read PayPossible's order `actions` as
+  true or false, but the v1 API gives each allowed action as a URL and each disallowed one as null. So 1.1.1 refused
+  every credit memo on a PayPossible order ("PayPossible does not allow a refund of this order"), and reported the
+  shipment that completes an order as not accepted, so the order wasn't shipped at PayPossible or invoiced.
 - On stores with more than one website, shipping, cancelling and refunding a PayPossible order, the refund check and
   `paypossible:audit-orders` now use the PayPossible settings of the order's website: its API token, merchant details
   and Test Mode. Before, they always used the default website's, because the admin and the command line never switch

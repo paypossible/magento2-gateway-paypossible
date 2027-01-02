@@ -33,6 +33,11 @@ class RefundAdapterPluginTest extends TestCase
     private const PP_ORDER_ID = '1e2d3c4b-5a6f-4e7d-8c9b-0a1f2e3d4c5b';
 
     /**
+     * In v1, an action PayPossible allows is the URL to perform it; one it doesn't is null.
+     */
+    private const REFUND_URL = 'https://app-staging.paypossible.com/api/v1/orders/' . self::PP_ORDER_ID . '/refund/';
+
+    /**
      * @var Client|MockObject
      */
     private $client;
@@ -67,7 +72,7 @@ class RefundAdapterPluginTest extends TestCase
         $this->client = $this->createMock(Client::class);
         $this->messageManager = $this->createMock(ManagerInterface::class);
         $this->client->expects($this->once())->method('getOrder')->with(self::PP_ORDER_ID)
-            ->willReturn($this->payPossibleOrder(['refund' => true]));
+            ->willReturn($this->payPossibleOrder(['refund' => self::REFUND_URL]));
         $this->messageManager->expects($this->never())->method('addWarningMessage');
 
         $this->refund($this->creditMemo(100.0), $this->order(self::PP_ORDER_ID, 100.0));
@@ -79,14 +84,23 @@ class RefundAdapterPluginTest extends TestCase
         $order = $this->order(self::PP_ORDER_ID, 100.0);
         $order->setData('store_id', 2);
         $this->client->expects($this->once())->method('getOrder')->with(self::PP_ORDER_ID, 2)
-            ->willReturn($this->payPossibleOrder(['refund' => true]));
+            ->willReturn($this->payPossibleOrder(['refund' => self::REFUND_URL]));
 
         $this->refund($this->creditMemo(100.0), $order);
     }
 
+    public function testRefundAllowedInTheV2ShapeGoesAhead(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->client->expects($this->once())->method('getOrder')
+            ->willReturn($this->payPossibleOrder(['refund' => true]));
+
+        $this->refund($this->creditMemo(100.0), $this->order(self::PP_ORDER_ID, 100.0));
+    }
+
     public function testAmountsAreComparedAfterRounding(): void
     {
-        $this->client->method('getOrder')->willReturn($this->payPossibleOrder(['refund' => true]));
+        $this->client->method('getOrder')->willReturn($this->payPossibleOrder(['refund' => self::REFUND_URL]));
 
         $this->refund($this->creditMemo(100.004), $this->order(self::PP_ORDER_ID, 100.0));
         $this->addToAssertionCount(1);
@@ -160,9 +174,10 @@ class RefundAdapterPluginTest extends TestCase
     public static function refundNotAllowedProvider(): array
     {
         return [
-            'refund false' => [['ship' => false, 'cancel' => false, 'refund' => false]],
-            'refund missing' => [['ship' => true]],
-            'refund not a boolean' => [['refund' => 'yes']],
+            'refund null' => [['ship' => null, 'cancel' => null, 'refund' => null]],
+            'refund missing' => [['ship' => self::REFUND_URL]],
+            'refund empty' => [['refund' => '']],
+            'refund false, as v2 says it' => [['refund' => false]],
             'no actions' => [null],
         ];
     }
