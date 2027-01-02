@@ -38,7 +38,11 @@ class CallbackProcessorTest extends TestCase
 
     private const ORDER_ID = '1e2d3c4b-5a6f-4e7d-8c9b-0a1f2e3d4c5b';
     private const LEAD_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
+    /**
+     * The Merchant ID setting holds the merchant's code, as in merchants/<code>/; the API's merchant.id is a UUID.
+     */
     private const MERCHANT_ID = 'merchant-1';
+    private const MERCHANT_UUID = '3c0dfda3-0000-4440-81a1-76803a6ad8a2';
 
     /**
      * @var Client|MockObject
@@ -326,7 +330,19 @@ class CallbackProcessorTest extends TestCase
     public function testOrderForAnotherMerchantIsRejected(): void
     {
         $this->givenQuote('95.79');
-        $this->givenApiOrder(['merchant' => ['id' => 'someone-else']]);
+        $this->givenApiOrder([
+            'merchant' => ['id' => '9f8e7d6c-0000-4000-8000-000000000000', 'code' => 'someone-else'],
+        ]);
+        $this->quoteManagement->expects($this->never())->method('submit');
+
+        $this->assertSame(CallbackProcessor::RESULT_REJECTED, $this->process());
+    }
+
+    public function testOrderIsMatchedOnTheMerchantCodeNotItsUuid(): void
+    {
+        // Another merchant whose UUID happens to equal our code must not pass.
+        $this->givenQuote('95.79');
+        $this->givenApiOrder(['merchant' => ['id' => self::MERCHANT_ID, 'code' => 'another-code']]);
         $this->quoteManagement->expects($this->never())->method('submit');
 
         $this->assertSame(CallbackProcessor::RESULT_REJECTED, $this->process());
@@ -440,7 +456,7 @@ class CallbackProcessorTest extends TestCase
         $order = array_merge([
             'id' => self::ORDER_ID,
             'status' => 'approved',
-            'merchant' => ['id' => self::MERCHANT_ID],
+            'merchant' => ['id' => self::MERCHANT_UUID, 'code' => self::MERCHANT_ID],
             'lead' => ['id' => self::LEAD_ID],
             'total' => '95.79',
         ], $overrides);

@@ -16,6 +16,7 @@ use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Sales\Model\Order;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Api\OrderMerchant;
 
 /**
  * Re-checks Magento orders carrying a PayPossible order id against the PayPossible API.
@@ -151,7 +152,7 @@ class OrderAuditor
         } elseif (!in_array($status, self::APPROVED_OR_LATER, true)) {
             $problems[self::NOT_APPROVED] = sprintf('PayPossible order was never approved (status "%s")', $status);
         }
-        if ($this->getNestedId($apiOrder, 'merchant') !== $this->config->getMerchantId($storeId)) {
+        if (!(new OrderMerchant($apiOrder))->is($this->config->getMerchantId($storeId))) {
             $problems[self::OTHER_MERCHANT] = 'PayPossible order belongs to another merchant';
         }
         if ($this->toCents($apiOrder['total'] ?? null) !== $this->toCents($order->getBaseGrandTotal())) {

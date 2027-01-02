@@ -21,6 +21,7 @@ use PayPossible\PaymentGateway\Helper\Data;
 use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Api\OrderMerchant;
 
 /**
  * Handles PayPossible's statusChanged webhook.
@@ -173,7 +174,7 @@ class CallbackProcessor
             return sprintf('status is "%s", not "%s"', $order['status'] ?? '', self::APPROVED);
         }
         $merchantId = (string) $this->helper->getConfigValue('merchant_id');
-        if ($merchantId === '' || $this->getNestedId($order, 'merchant') !== $merchantId) {
+        if (!(new OrderMerchant($order))->is($merchantId)) {
             return 'order belongs to another merchant';
         }
         if ($this->getNestedId($order, 'lead') === '') {
