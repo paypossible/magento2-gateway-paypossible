@@ -12,9 +12,9 @@ namespace PayPossible\PaymentGateway\Test\Unit\Model\Api;
 
 use Magento\Framework\HTTP\Client\Curl;
 use Magento\Framework\HTTP\Client\CurlFactory;
-use PayPossible\PaymentGateway\Helper\Data;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Config;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -48,11 +48,18 @@ class ClientTest extends TestCase
         $curlFactory = $this->createStub(CurlFactory::class);
         $curlFactory->method('create')->willReturn($this->curl);
 
-        $helper = $this->createStub(Data::class);
-        $helper->method('getApiUrl')->willReturn('app-staging.paypossible.com');
-        $helper->method('getConfigValue')->willReturnMap([['merchant_token', 'secret-merchant-token']]);
+        // The current store (no store id) is in test mode; store 2, another website, is live with its own merchant.
+        $config = $this->createStub(Config::class);
+        $config->method('getApiHost')->willReturnMap([
+            [null, 'app-staging.paypossible.com'],
+            [2, 'app.paypossible.com'],
+        ]);
+        $config->method('getMerchantToken')->willReturnMap([
+            [null, 'secret-merchant-token'],
+            [2, 'store-two-token'],
+        ]);
 
-        $this->client = new Client($curlFactory, $helper);
+        $this->client = new Client($curlFactory, $config);
     }
 
     public function testGetOrderFetchesOrderWithMerchantToken(): void
@@ -65,6 +72,17 @@ class ClientTest extends TestCase
 
         $this->assertSame(['id' => self::ORDER_ID, 'status' => 'approved'], $order);
         $this->assertSame('Token secret-merchant-token', $this->headers['Authorization']);
+    }
+
+    public function testGetOrderForAStoreUsesThatStoresHostAndToken(): void
+    {
+        $this->givenResponse(200, ['id' => self::ORDER_ID]);
+        $this->curl->expects($this->once())->method('get')
+            ->with('https://app.paypossible.com/api/v1/orders/' . self::ORDER_ID . '/');
+
+        $this->client->getOrder(self::ORDER_ID, 2);
+
+        $this->assertSame('Token store-two-token', $this->headers['Authorization']);
     }
 
     /**
@@ -170,6 +188,21 @@ class ClientTest extends TestCase
 
         $this->assertSame(['id' => self::ORDER_ID], $this->client->$method(self::ORDER_ID, ['a' => 1]));
         $this->assertSame('Token secret-merchant-token', $this->headers['Authorization']);
+    }
+
+    /**
+     * @dataProvider orderActionProvider
+     */
+    #[DataProvider('orderActionProvider')]
+    public function testOrderActionForAStoreUsesThatStoresHostAndToken(string $method, string $action): void
+    {
+        $this->givenResponse(202, ['id' => self::ORDER_ID]);
+        $this->curl->expects($this->once())->method('post')
+            ->with("https://app.paypossible.com/api/v1/orders/" . self::ORDER_ID . "/$action/", '{"a":1}');
+
+        $this->client->$method(self::ORDER_ID, ['a' => 1], 2);
+
+        $this->assertSame('Token store-two-token', $this->headers['Authorization']);
     }
 
     /**

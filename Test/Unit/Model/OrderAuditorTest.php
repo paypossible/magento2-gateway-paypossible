@@ -14,9 +14,9 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Sales\Model\Order;
-use PayPossible\PaymentGateway\Helper\Data;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Config;
 use PayPossible\PaymentGateway\Model\OrderAuditor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -46,6 +46,11 @@ class OrderAuditorTest extends TestCase
     private $quoteLeads = [];
 
     /**
+     * @var array<int, array{string, int|null}> [PayPossible order id, store id] of each getOrder() call
+     */
+    private $lookups = [];
+
+    /**
      * @var callable Builds the subject from the doubles the test has chosen.
      */
     private $makeAuditor;
@@ -69,10 +74,11 @@ class OrderAuditorTest extends TestCase
             return $quote;
         });
 
-        $helper = $this->createStub(Data::class);
-        $helper->method('getConfigValue')->willReturnMap([['merchant_id', 'merchant-1']]);
+        // Store 1 (the default website) and store 2 (another website) belong to different PayPossible merchants.
+        $config = $this->createStub(Config::class);
+        $config->method('getMerchantId')->willReturnMap([[null, 'merchant-1'], [1, 'merchant-1'], [2, 'merchant-2']]);
 
-        $this->makeAuditor = fn (): OrderAuditor => new OrderAuditor($this->client, $quoteRepository, $helper);
+        $this->makeAuditor = fn (): OrderAuditor => new OrderAuditor($this->client, $quoteRepository, $config);
     }
 
     /**
@@ -93,7 +99,8 @@ class OrderAuditorTest extends TestCase
      */
     private function stubClient(Client $client): Client
     {
-        $client->method('getOrder')->willReturnCallback(function (string $id) {
+        $client->method('getOrder')->willReturnCallback(function (string $id, ?int $storeId = null) {
+            $this->lookups[] = [$id, $storeId];
             if (!preg_match('/^[A-Za-z0-9-]{1,64}$/', $id)) {
                 // As the real client does before any request.
                 throw new \InvalidArgumentException('unsafe id');
@@ -105,6 +112,28 @@ class OrderAuditorTest extends TestCase
             return $response;
         });
         return $client;
+    }
+
+    public function testOrderOnAnotherWebsiteIsCheckedWithThatWebsitesMerchant(): void
+    {
+        $this->givenApiOrder(self::PP_ORDER_ID, ['merchant' => ['id' => 'merchant-2']]);
+
+        $findings = $this->auditor()->audit([$this->createOrder('000000002', self::PP_ORDER_ID, null, 2)]);
+
+        $this->assertSame([], $findings);
+        $this->assertSame([[self::PP_ORDER_ID, 2]], $this->lookups);
+    }
+
+    public function testSameIdOnTwoWebsitesIsFetchedWithEachWebsitesCredentials(): void
+    {
+        $this->givenApiOrder(self::PP_ORDER_ID);
+
+        $this->auditor()->audit([
+            $this->createOrder('000000001', self::PP_ORDER_ID, null, 1),
+            $this->createOrder('000000002', self::PP_ORDER_ID, null, 2),
+        ]);
+
+        $this->assertSame([[self::PP_ORDER_ID, 1], [self::PP_ORDER_ID, 2]], $this->lookups);
     }
 
     public function testGenuineOrderIsNotFlagged(): void
@@ -237,16 +266,22 @@ class OrderAuditorTest extends TestCase
      * @param string $incrementId
      * @param string $payPossibleOrderId
      * @param int|null $quoteId
+     * @param int|null $storeId
      * @return Order
      */
-    private function createOrder(string $incrementId, string $payPossibleOrderId, ?int $quoteId = null): Order
-    {
+    private function createOrder(
+        string $incrementId,
+        string $payPossibleOrderId,
+        ?int $quoteId = null,
+        ?int $storeId = 1
+    ): Order {
         $order = $this->partialStub(Order::class);
         $order->setData([
             'increment_id' => $incrementId,
             'paypossible_order_id' => $payPossibleOrderId,
             'base_grand_total' => '95.79',
             'quote_id' => $quoteId,
+            'store_id' => $storeId,
         ]);
         return $order;
     }

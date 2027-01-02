@@ -170,6 +170,16 @@ class ProcessCreditMemoAfterTest extends TestCase
         $this->observer()->execute($this->createEvent());
     }
 
+    public function testRefundIsSentWithTheOrdersWebsiteCredentials(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->client->expects($this->once())->method('refundOrder')
+            ->with(self::PP_ORDER_ID, ['items' => []], 2)
+            ->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'refunding']);
+
+        $this->observer()->execute($this->createEvent(2));
+    }
+
     public function testOrderMissingFromTheRepositoryIsNotSentToApi(): void
     {
         $this->client = $this->createMock(Client::class);
@@ -180,12 +190,14 @@ class ProcessCreditMemoAfterTest extends TestCase
     }
 
     /**
+     * @param int|null $storeId The credit memo's order's store
      * @return Observer
      */
-    private function createEvent(): Observer
+    private function createEvent(?int $storeId = null): Observer
     {
         $order = $this->partialStub(Order::class, ['getId']);
         $order->method('getId')->willReturn(7);
+        $order->setData('store_id', $storeId);
         $creditMemo = $this->createStub(Creditmemo::class);
         $creditMemo->method('getOrder')->willReturn($order);
 

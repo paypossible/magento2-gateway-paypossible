@@ -73,6 +73,17 @@ class RefundAdapterPluginTest extends TestCase
         $this->refund($this->creditMemo(100.0), $this->order(self::PP_ORDER_ID, 100.0));
     }
 
+    public function testRefundIsCheckedWithTheOrdersWebsiteCredentials(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $order = $this->order(self::PP_ORDER_ID, 100.0);
+        $order->setData('store_id', 2);
+        $this->client->expects($this->once())->method('getOrder')->with(self::PP_ORDER_ID, 2)
+            ->willReturn($this->payPossibleOrder(['refund' => true]));
+
+        $this->refund($this->creditMemo(100.0), $order);
+    }
+
     public function testAmountsAreComparedAfterRounding(): void
     {
         $this->client->method('getOrder')->willReturn($this->payPossibleOrder(['refund' => true]));

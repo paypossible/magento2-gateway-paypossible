@@ -19,6 +19,7 @@ use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Model\Order\RefundAdapterInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Config;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -111,7 +112,7 @@ class RefundAdapterPlugin
             ));
         }
 
-        $this->assertPayPossibleAllowsRefund($paypossibleOrderId);
+        $this->assertPayPossibleAllowsRefund($paypossibleOrderId, Config::storeIdOf($order));
         return null;
     }
 
@@ -133,13 +134,14 @@ class RefundAdapterPlugin
      * Ask PayPossible whether the order can be refunded now.
      *
      * @param string $paypossibleOrderId
+     * @param int|null $storeId The order's store, whose merchant credentials to ask with
      * @return void
      * @throws LocalizedException When PayPossible doesn't allow the refund, or can't be asked
      */
-    private function assertPayPossibleAllowsRefund(string $paypossibleOrderId): void
+    private function assertPayPossibleAllowsRefund(string $paypossibleOrderId, ?int $storeId): void
     {
         try {
-            $paypossibleOrder = $this->client->getOrder($paypossibleOrderId);
+            $paypossibleOrder = $this->client->getOrder($paypossibleOrderId, $storeId);
         } catch (\InvalidArgumentException $e) {
             // Nothing PayPossible could hold, e.g. an id stored by a forged callback: don't trap the order unrefunded.
             $this->messageManager->addWarningMessage(__(

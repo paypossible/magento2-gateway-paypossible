@@ -12,7 +12,9 @@ namespace PayPossible\PaymentGateway\Test\Unit\Helper;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Helper\Context;
+use Magento\Framework\Encryption\EncryptorInterface;
 use PayPossible\PaymentGateway\Helper\Data;
+use PayPossible\PaymentGateway\Model\Config;
 use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +38,7 @@ class DataTest extends TestCase
 
         return $this->newObject(Data::class, [
             'context' => $this->newObject(Context::class, ['scopeConfig' => $scopeConfig]),
+            'config' => new Config($scopeConfig, $this->createStub(EncryptorInterface::class)),
         ]);
     }
 

@@ -12,6 +12,7 @@ namespace PayPossible\PaymentGateway\Helper;
 use Magento\Framework\Stdlib\DateTime\DateTime;
 use Magento\Customer\Model\Session;
 use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
+use PayPossible\PaymentGateway\Model\Config;
 
 class Data extends \Magento\Framework\App\Helper\AbstractHelper
 {
@@ -58,6 +59,11 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     protected $_curl;
 
     /**
+     * @var Config
+     */
+    private $config;
+
+    /**
      * __construct
      *
      * @param Session $customerSession
@@ -69,6 +75,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      * @param \PayPossible\PaymentGateway\Model\PaymentMethod $paymentMethod
      * @param \Magento\Framework\Encryption\EncryptorInterface $encryptor
      * @param \Magento\Framework\HTTP\Client\Curl $curl
+     * @param Config $config
      */
     public function __construct(
         Session $customerSession,
@@ -79,7 +86,8 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
         \Magento\Framework\Locale\Resolver $resolver,
         \PayPossible\PaymentGateway\Model\PaymentMethod $paymentMethod,
         \Magento\Framework\Encryption\EncryptorInterface $encryptor,
-        \Magento\Framework\HTTP\Client\Curl $curl
+        \Magento\Framework\HTTP\Client\Curl $curl,
+        Config $config
     ) {
         $this->_customerSession = $customerSession;
         $this->_formKeyValidator = $formKeyValidator;
@@ -89,60 +97,41 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
         $this->_paymentMethod = $paymentMethod;
         $this->_encryptor = $encryptor;
         $this->_curl = $curl;
+        $this->config = $config;
         parent::__construct($context);
     }
 
     /**
      * Get a payment/paypossible/* config value for the current store. The merchant id and token are decrypted.
      *
+     * For an order's settings, use Model\Config with the order's store instead.
+     *
      * @param string|false $field Field name under payment/paypossible
      * @return mixed The config value, or null when no field is given
      */
     public function getConfigValue($field = false)
     {
-        if ($field) {
-            if ($field == 'merchant_token' || $field == 'merchant_id') {
-                return $this->_encryptor->decrypt($this->scopeConfig
-                  ->getValue(
-                      'payment/'.self::METHOD_CODE.'/'.$field,
-                      \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-                  ));
-            } else {
-                return $this->scopeConfig
-                  ->getValue(
-                      'payment/'.self::METHOD_CODE.'/'.$field,
-                      \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-                  );
-            }
-        } else {
-            return null;
-        }
+        return $field ? $this->config->getValue($field) : null;
     }
 
     /**
-     * Get the PayPossible host for the configured mode: the test domain in test mode, else the live domain.
+     * Get the PayPossible host for the current store: the test domain in test mode, else the live domain.
      *
-     * @return string|null
+     * @return string
      */
     public function getApiUrl()
     {
-        $sandbox = $this->getConfigValue('sandbox_mode');
-        if ($sandbox) {
-            $apiUrl = $this->getConfigValue('sandbox_domain');
-        } else {
-            $apiUrl = $this->getConfigValue('production_domain');
-        }
-        return $apiUrl;
+        return $this->config->getApiHost();
     }
 
     /**
-     * GetIsActive check if payment method active.
+     * Whether the payment method is enabled for the current store.
      *
      * @return bool
      */
     public function getIsActive()
     {
-        return (bool) $this->getConfigValue('active');
+        return $this->config->isActive();
     }
 
     /**

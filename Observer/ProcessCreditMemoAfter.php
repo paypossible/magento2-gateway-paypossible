@@ -16,6 +16,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Config;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 use PayPossible\PaymentGateway\Plugin\OrderRepositoryPlugin;
 
@@ -103,7 +104,11 @@ class ProcessCreditMemoAfter implements ObserverInterface
         }
 
         try {
-            $response = $this->client->refundOrder($paypossibleOrderId, $this->payloadBuilder->build($order));
+            $response = $this->client->refundOrder(
+                $paypossibleOrderId,
+                $this->payloadBuilder->build($order),
+                Config::storeIdOf($order)
+            );
         } catch (\InvalidArgumentException $e) {
             return $this->reportNotRefunded($paypossibleOrderId, $e->getMessage());
         } catch (ApiException $e) {

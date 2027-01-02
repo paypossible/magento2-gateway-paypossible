@@ -67,6 +67,8 @@ php bin/magento cache:flush
 
 PayPossible is only offered in the storefront checkout, because the customer applies with PayPossible there. It isn't offered when an admin creates an order.
 
+The settings can differ per website, for example one PayPossible merchant per website. Shipping, cancelling and refunding an order, and `paypossible:audit-orders`, use the settings of the website the order was placed on.
+
 ## Usage
 
 1.  Customers will see the PayPossible payment option during checkout.

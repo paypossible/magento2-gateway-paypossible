@@ -21,6 +21,7 @@ use Magento\Sales\Api\TransactionRepositoryInterface;
 use Magento\Sales\Model\Order;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Config;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 
 /**
@@ -231,7 +232,7 @@ class ProcessShipmentAfter implements ObserverInterface
     private function shipAtPayPossible(string $paypossibleOrderId, $order): bool
     {
         try {
-            $paypossibleOrder = $this->client->getOrder($paypossibleOrderId);
+            $paypossibleOrder = $this->client->getOrder($paypossibleOrderId, Config::storeIdOf($order));
         } catch (\InvalidArgumentException $e) {
             return $this->reportNotShipped($paypossibleOrderId, $e->getMessage());
         } catch (ApiException $e) {
@@ -270,7 +271,11 @@ class ProcessShipmentAfter implements ObserverInterface
     private function notifyShipped(string $paypossibleOrderId, $order): bool
     {
         try {
-            $response = $this->client->shipOrder($paypossibleOrderId, $this->payloadBuilder->build($order));
+            $response = $this->client->shipOrder(
+                $paypossibleOrderId,
+                $this->payloadBuilder->build($order),
+                Config::storeIdOf($order)
+            );
         } catch (\InvalidArgumentException $e) {
             return $this->reportNotShipped($paypossibleOrderId, $e->getMessage());
         } catch (ApiException $e) {
