@@ -11,14 +11,24 @@ namespace PayPossible\PaymentGateway\Controller\Payment;
 
 use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\CartBuilder;
+use PayPossible\PaymentGateway\Model\PaymentMethod;
 
-class GetCart extends Action
+/**
+ * Start the PayPossible application for the checkout quote: create the cart and lead, and bind the lead to the quote.
+ *
+ * POST only, with the form key, and only for an active quote whose payment method is PayPossible. Otherwise any page
+ * could send a shopper's browser here mid-application and rebind their quote to a new lead, so the callback for their
+ * real approval would find no quote (#21).
+ */
+class GetCart extends Action implements HttpPostActionInterface
 {
     /**
      * Shown to the shopper when the application can't be started. API details are logged, not returned.
@@ -86,6 +96,11 @@ class GetCart extends Action
     private $quoteRepository;
 
     /**
+     * @var FormKeyValidator
+     */
+    private $formKeyValidator;
+
+    /**
      * @param Context $context
      * @param \Magento\Framework\Controller\Result\JsonFactory $jsonResultFactory
      * @param \Magento\Store\Model\StoreManagerInterface $storeManager
@@ -99,6 +114,7 @@ class GetCart extends Action
      * @param Client $client
      * @param CartBuilder $cartBuilder
      * @param CartRepositoryInterface $quoteRepository
+     * @param FormKeyValidator $formKeyValidator
      */
     public function __construct(
         Context $context,
@@ -113,7 +129,8 @@ class GetCart extends Action
         \Psr\Log\LoggerInterface $logger,
         Client $client,
         CartBuilder $cartBuilder,
-        CartRepositoryInterface $quoteRepository
+        CartRepositoryInterface $quoteRepository,
+        FormKeyValidator $formKeyValidator
     ) {
         $this->_jsonResultFactory = $jsonResultFactory;
         $this->checkoutSession = $checkoutSession;
@@ -127,6 +144,7 @@ class GetCart extends Action
         $this->client = $client;
         $this->cartBuilder = $cartBuilder;
         $this->quoteRepository = $quoteRepository;
+        $this->formKeyValidator = $formKeyValidator;
         parent::__construct($context);
     }
 
@@ -141,6 +159,17 @@ class GetCart extends Action
 
         $params = $this->getRequest()->getParams();
         $quote = $this->checkoutSession->getQuote();
+
+        $refusal = $this->getRefusalReason($quote);
+        if ($refusal !== null) {
+            $this->logger->warning(sprintf(
+                'PayPossible application not started for quote %s: %s',
+                $quote->getId(),
+                $refusal
+            ));
+            return $resultJson->setHttpResponseCode(400)->setData(['error' => self::ERROR_MESSAGE]);
+        }
+
         $email = $this->getValidEmail($params['email'] ?? '');
 
         try {
@@ -164,6 +193,32 @@ class GetCart extends Action
 
         // Return only what the checkout script needs to redirect the shopper.
         return $resultJson->setData(['id' => $lead['id'], 'app_url' => $lead['app_url']]);
+    }
+
+    /**
+     * Why this request must not start an application, or null when it may.
+     *
+     * The form key is checked here too: Magento's CSRF check skips AJAX requests, which is how checkout calls this.
+     *
+     * @param Quote $quote
+     * @return string|null
+     */
+    private function getRefusalReason(Quote $quote): ?string
+    {
+        if (!$this->formKeyValidator->validate($this->getRequest())) {
+            return 'invalid form key';
+        }
+        if (!$this->helper->getIsActive()) {
+            return 'PayPossible is disabled';
+        }
+        if (!$quote->getIsActive() || !(int) $quote->getItemsCount()) {
+            return 'the quote is not active or has no items';
+        }
+        $method = $quote->getPayment()->getMethod();
+        if ($method !== PaymentMethod::METHOD_CODE) {
+            return sprintf('the quote\'s payment method is "%s", not PayPossible', (string) $method);
+        }
+        return null;
     }
 
     /**

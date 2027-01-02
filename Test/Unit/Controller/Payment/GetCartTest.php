@@ -12,20 +12,30 @@ namespace PayPossible\PaymentGateway\Test\Unit\Controller\Payment;
 
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
+use Magento\Framework\App\Request\HttpMethodMap;
+use Magento\Framework\App\Request\HttpMethodValidator;
+use Magento\Framework\App\Request\InvalidRequestException;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\UrlInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
+use Magento\Quote\Model\Quote\Payment;
 use PayPossible\PaymentGateway\Controller\Payment\GetCart;
 use PayPossible\PaymentGateway\Helper\Data;
 use Psr\Log\LoggerInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
 use PayPossible\PaymentGateway\Model\CartBuilder;
+use PayPossible\PaymentGateway\Model\PaymentMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PayPossible\PaymentGateway\Test\Unit\TestDoubleTrait;
 use PHPUnit\Framework\TestCase;
@@ -70,6 +80,21 @@ class GetCartTest extends TestCase
     private $browserResponse;
 
     /**
+     * @var int|null HTTP status set on the JSON result, if any.
+     */
+    private $responseCode;
+
+    /**
+     * @var bool Whether the request's form key is valid.
+     */
+    private $formKeyIsValid = true;
+
+    /**
+     * @var bool Whether PayPossible is enabled.
+     */
+    private $methodIsActive = true;
+
+    /**
      * @var callable Builds the controller from the doubles the test has chosen.
      */
     private $makeController;
@@ -90,6 +115,10 @@ class GetCartTest extends TestCase
             $this->browserResponse = $data;
             return $jsonResult;
         });
+        $jsonResult->method('setHttpResponseCode')->willReturnCallback(function ($code) use ($jsonResult) {
+            $this->responseCode = $code;
+            return $jsonResult;
+        });
         $jsonResultFactory = $this->createStub(JsonFactory::class);
         $jsonResultFactory->method('create')->willReturn($jsonResult);
 
@@ -99,6 +128,7 @@ class GetCartTest extends TestCase
 
         $helper = $this->createStub(Data::class);
         $helper->method('getApiUrl')->willReturn('app-staging.paypossible.com');
+        $helper->method('getIsActive')->willReturnCallback(fn () => $this->methodIsActive);
         $helper->method('getConfigValue')->willReturnMap([['merchant_id', 'merchant-id']]);
 
         $urlBuilder = $this->createStub(UrlInterface::class);
@@ -108,6 +138,8 @@ class GetCartTest extends TestCase
         $this->cartBuilder = $this->createStub(CartBuilder::class);
         $this->quoteRepository = $this->createStub(CartRepositoryInterface::class);
         $this->logger = $this->createStub(LoggerInterface::class);
+        $formKeyValidator = $this->createStub(FormKeyValidator::class);
+        $formKeyValidator->method('validate')->willReturnCallback(fn () => $this->formKeyIsValid);
 
         $this->makeController = fn (): GetCart => $this->newObject(GetCart::class, [
             'context' => $this->newObject(Context::class, ['request' => $request]),
@@ -119,6 +151,7 @@ class GetCartTest extends TestCase
             'client' => $this->client,
             'cartBuilder' => $this->cartBuilder,
             'quoteRepository' => $this->quoteRepository,
+            'formKeyValidator' => $formKeyValidator,
         ]);
     }
 
@@ -130,6 +163,61 @@ class GetCartTest extends TestCase
     private function controller(): GetCart
     {
         return $this->controller ??= ($this->makeController)();
+    }
+
+    public function testGetIsRefusedAndPostIsAllowedByMagentosMethodCheck(): void
+    {
+        // Core's validator, with the map Magento configures for storefront requests.
+        $validator = new HttpMethodValidator(
+            new HttpMethodMap(['GET' => HttpGetActionInterface::class, 'POST' => HttpPostActionInterface::class]),
+            $this->createStub(LoggerInterface::class)
+        );
+        $post = $this->createStub(HttpRequest::class);
+        $post->method('getMethod')->willReturn('POST');
+        $get = $this->createStub(HttpRequest::class);
+        $get->method('getMethod')->willReturn('GET');
+
+        $validator->validate($post, $this->controller());
+        $this->expectException(InvalidRequestException::class);
+        $validator->validate($get, $this->controller());
+    }
+
+    /**
+     * @return array<string,array{callable}>
+     */
+    public static function refusedRequestProvider(): array
+    {
+        return [
+            'invalid form key' => [fn (self $test) => $test->formKeyIsValid = false],
+            'PayPossible disabled' => [fn (self $test) => $test->methodIsActive = false],
+            'quote no longer active' => [fn (self $test) => $test->quote->setData('is_active', 0)],
+            'quote has no items' => [fn (self $test) => $test->quote->setData('items_count', 0)],
+            'another payment method chosen' => [
+                fn (self $test) => $test->quote->getPayment()->setData('method', 'checkmo'),
+            ],
+        ];
+    }
+
+    /**
+     * @dataProvider refusedRequestProvider
+     * @param callable $arrange
+     */
+    #[DataProvider('refusedRequestProvider')]
+    public function testRefusedRequestStartsNoApplication(callable $arrange): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->quoteRepository = $this->createMock(CartRepositoryInterface::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
+        $arrange($this);
+        $this->client->expects($this->never())->method('createCart');
+        $this->client->expects($this->never())->method('createLead');
+        $this->quoteRepository->expects($this->never())->method('save');
+        $this->logger->expects($this->once())->method('warning');
+
+        $this->controller()->execute();
+
+        $this->assertSame(400, $this->responseCode);
+        $this->assertSame(['error' => GetCart::ERROR_MESSAGE], $this->browserResponse);
     }
 
     public function testBrowserReceivesOnlyLeadIdAndAppUrl(): void
@@ -258,12 +346,23 @@ class GetCartTest extends TestCase
         $address->method('getRegionCode')->willReturn('CA');
         $address->setData(['telephone' => '5555550100', 'city' => 'San Francisco', 'postcode' => '94105']);
 
-        $quote = $this->partialStub(Quote::class, ['getId', 'getShippingAddress', 'getBillingAddress']);
+        // Saved by the checkout's set-payment-information call before GetCart runs.
+        $payment = $this->partialStub(Payment::class);
+        $payment->setData('method', PaymentMethod::METHOD_CODE);
+
+        $quote = $this->partialStub(Quote::class, ['getId', 'getShippingAddress', 'getBillingAddress', 'getPayment']);
         $quote->method('getId')->willReturn(42);
         $quote->method('getShippingAddress')->willReturn($address);
         $quote->method('getBillingAddress')->willReturn($address);
+        $quote->method('getPayment')->willReturn($payment);
         // No customer_id: a guest quote.
-        $quote->setData(['customer_firstname' => 'Ann', 'customer_lastname' => 'Smith', 'remote_ip' => '203.0.113.5']);
+        $quote->setData([
+            'customer_firstname' => 'Ann',
+            'customer_lastname' => 'Smith',
+            'remote_ip' => '203.0.113.5',
+            'is_active' => 1,
+            'items_count' => 1,
+        ]);
 
         return $quote;
     }
