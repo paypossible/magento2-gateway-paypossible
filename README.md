@@ -128,6 +128,15 @@ You can fix coding issues automatically by running:
 vendor/bin/phpcbf
 ```
 
+PHPStan checks types at level 6, with [bitexpert/phpstan-magento](https://github.com/bitExpert/phpstan-magento) for Magento's magic methods and generated classes (`phpstan.neon.dist`):
+
+```bash
+vendor/bin/phpstan analyse
+```
+
+- **The baseline:** findings that existed in the tests when PHPStan was added are listed in `phpstan-baseline.neon`, and don't fail the run. Production code has none. One test file is excluded from analysis instead; `phpstan.neon.dist` says why. A baseline entry that no longer matches does fail it, so after fixing one, regenerate the file with `vendor/bin/phpstan analyse --generate-baseline phpstan-baseline.neon`. Only regenerate it to remove entries, never to hide a new finding.
+- **Pinned versions:** `phpstan/phpstan` and `bitexpert/phpstan-magento` are pinned to exact versions in `composer.json`. CI resolves dependencies afresh, so a new PHPStan release would otherwise change the findings without any change here. Bump them in their own PR, with the baseline regenerated.
+
 ### Testing
 
 Run the unit tests with PHPUnit:
@@ -155,7 +164,7 @@ On PHPUnit 12 (2.4.9) the script fails the run if any test creates a mock withou
 
 GitHub Actions runs these checks on every pull request and on every push to `main`:
 
-- **`static`** (`.github/workflows/static.yml`): `php -l` on PHP 8.2–8.5, then `composer validate --strict`, `phpcs`, `dev/check-dependencies.sh` and `shellcheck`. This job resolves dependencies from the Mage-OS mirror and ignores `composer.lock`, so it needs no Marketplace keys.
+- **`static`** (`.github/workflows/static.yml`): `php -l` on PHP 8.2–8.5, then `composer validate --strict`, `phpcs`, PHPStan, `dev/check-dependencies.sh` and `shellcheck`. This job resolves dependencies from the Mage-OS mirror and ignores `composer.lock`, so it needs no Marketplace keys.
 - **`unit`** (`.github/workflows/unit.yml`): `dev/run-unit-tests.sh` on each Magento and PHP version in the [Supported versions](#supported-versions) table's "tested in CI" column.
 - **`install`** (`.github/workflows/install.yml`): `dev/run-install-test.sh` on the same Magento and PHP versions, with MariaDB and OpenSearch service containers. It installs the module into a real Magento project and runs:
   - `setup:install`, `setup:upgrade` and `setup:db:status`;

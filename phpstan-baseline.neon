@@ -1,2 +1,769 @@
 parameters:
-	ignoreErrors: []
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Console\\Command\\AuditOrdersCommandTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Console/Command/AuditOrdersCommandTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Console\\Command\\AuditOrdersCommandTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Console/Command/AuditOrdersCommandTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Console/Command/AuditOrdersCommandTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Console/Command/AuditOrdersCommandTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Adminhtml\\Order\\CancelAclTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelAclTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Adminhtml\\Order\\CancelAclTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelAclTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelAclTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelAclTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Adminhtml\\Order\\CancelTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Adminhtml\\Order\\CancelTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Adminhtml/Order/CancelTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\GetCartTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Controller/Payment/GetCartTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\GetCartTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Payment/GetCartTest.php
+
+		-
+			message: '#^Property PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\GetCartTest\:\:\$browserResponse type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Payment/GetCartTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Payment/GetCartTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Payment/GetCartTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\SuccessTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\SuccessTest\:\:malformedBodyProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\SuccessTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\SuccessTest\:\:resultProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Property PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\SuccessTest\:\:\$request \(Magento\\Framework\\App\\Request\\Http\|PHPUnit\\Framework\\MockObject\\MockObject\) does not accept Magento\\Framework\\App\\RequestInterface&PHPUnit\\Framework\\MockObject\\Stub\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Property PayPossible\\PaymentGateway\\Test\\Unit\\Controller\\Payment\\SuccessTest\:\:\$responseData type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Controller/Payment/SuccessTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Helper\\DataTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Helper/DataTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Helper\\DataTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Helper/DataTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Helper/DataTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Helper/DataTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\Api\\ClientTest\:\:givenResponse\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/Api/ClientTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\Api\\ClientTest\:\:orderActionMethodProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/Api/ClientTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\Api\\ClientTest\:\:orderActionProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/Api/ClientTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\Api\\ClientTest\:\:unsafeIdProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/Api/ClientTest.php
+
+		-
+			message: '#^Property PayPossible\\PaymentGateway\\Test\\Unit\\Model\\Api\\ClientTest\:\:\$headers type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/Api/ClientTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\Lock\\LockManagerInterface\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\Lock\\LockManagerInterface\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Api\\OrderRepositoryInterface\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Api\\OrderRepositoryInterface\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Call to an undefined method PayPossible\\PaymentGateway\\Model\\Api\\Client\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CallbackProcessorTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CallbackProcessorTest\:\:givenApiOrder\(\) has parameter \$overrides with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CallbackProcessorTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CallbackProcessorTest\:\:nonApprovedStatusProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CallbackProcessorTest\:\:nonOrderPayloadProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CallbackProcessorTest\:\:testPayloadsThatDoNotNameAnOrderAreIgnoredWithoutApiCall\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^PHPDoc tag @return with type Magento\\Framework\\Lock\\LockManagerInterface\|PHPUnit\\Framework\\MockObject\\MockObject is not subtype of native type Magento\\Framework\\Lock\\LockManagerInterface\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^PHPDoc tag @return with type Magento\\Sales\\Api\\OrderRepositoryInterface\|PHPUnit\\Framework\\MockObject\\MockObject is not subtype of native type Magento\\Sales\\Api\\OrderRepositoryInterface\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^PHPDoc tag @return with type PayPossible\\PaymentGateway\\Model\\Api\\Client\|PHPUnit\\Framework\\MockObject\\MockObject is not subtype of native type PayPossible\\PaymentGateway\\Model\\Api\\Client\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/CallbackProcessorTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CartBuilderTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Model/CartBuilderTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CartBuilderTest\:\:createAddress\(\) has parameter \$totals with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CartBuilderTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CartBuilderTest\:\:createQuote\(\) has parameter \$addressTotals with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CartBuilderTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CartBuilderTest\:\:line\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CartBuilderTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\CartBuilderTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/CartBuilderTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/CartBuilderTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/CartBuilderTest.php
+
+		-
+			message: '#^Call to an undefined method PayPossible\\PaymentGateway\\Model\\Api\\Client\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Call to an undefined method PayPossible\\PaymentGateway\\Model\\Api\\Client\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderAuditorTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderAuditorTest\:\:givenApiOrder\(\) has parameter \$overrides with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderAuditorTest\:\:laterStatusProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderAuditorTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderAuditorTest\:\:problemProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderAuditorTest\:\:testSuspiciousOrderIsFlagged\(\) has parameter \$apiOverrides with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Property PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderAuditorTest\:\:\$apiOrders type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/OrderAuditorTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderPayloadBuilderTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Model/OrderPayloadBuilderTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\OrderPayloadBuilderTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/OrderPayloadBuilderTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/OrderPayloadBuilderTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/OrderPayloadBuilderTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\PayPossibleConfigProviderTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Model/PayPossibleConfigProviderTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\PayPossibleConfigProviderTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/PayPossibleConfigProviderTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/PayPossibleConfigProviderTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/PayPossibleConfigProviderTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\PaymentMethodTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Model/PaymentMethodTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Model\\PaymentMethodTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Model/PaymentMethodTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/PaymentMethodTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Model/PaymentMethodTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessCreditMemoAfterTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Observer/ProcessCreditMemoAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessCreditMemoAfterTest\:\:acceptedStatusProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessCreditMemoAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessCreditMemoAfterTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessCreditMemoAfterTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Observer/ProcessCreditMemoAfterTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Observer/ProcessCreditMemoAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Api\\OrderRepositoryInterface\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Api\\OrderRepositoryInterface\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Model\\Order\\Invoice\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Model\\Order\\Invoice\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Model\\Order\\Payment\\Transaction\\BuilderInterface\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Model\\Order\\Payment\\Transaction\\BuilderInterface\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Model\\Service\\InvoiceService\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 7
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Sales\\Model\\Service\\InvoiceService\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method PayPossible\\PaymentGateway\\Model\\Api\\Client\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined method PayPossible\\PaymentGateway\\Model\\Api\\Client\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:alreadyShippedStatusProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:lookupFailureProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:shipNotAllowedProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:shippedItemsProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:testOnlyTheShipmentThatCompletesTheOrderAsksPayPossible\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Property PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ProcessShipmentAfterTest\:\:\$payPossibleOrder type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Observer/ProcessShipmentAfterTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ShipmentInvoiceCaptureTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Method IteratorAggregate@anonymous/Test/Unit/Observer/ShipmentInvoiceCaptureTest\.php\:82\:\:__construct\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Method IteratorAggregate@anonymous/Test/Unit/Observer/ShipmentInvoiceCaptureTest\.php\:82\:\:getItems\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ShipmentInvoiceCaptureTest\:\:createInvoice\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ShipmentInvoiceCaptureTest\:\:modelArguments\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Observer\\ShipmentInvoiceCaptureTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Property IteratorAggregate@anonymous/Test/Unit/Observer/ShipmentInvoiceCaptureTest\.php\:82\:\:\$items type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Observer/ShipmentInvoiceCaptureTest.php
+
+		-
+			message: '#^Call to an undefined static method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:getStubBuilder\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNull\(\) with null will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:alreadyRefundedProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:lookupFailureProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:newObject\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:nothingAtPayPossibleProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:partialRefundProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:payPossibleOrder\(\) has parameter \$actions with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:payPossibleOrder\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:refundNotAllowedProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Method PayPossible\\PaymentGateway\\Test\\Unit\\Plugin\\RefundAdapterPluginTest\:\:testRefundPayPossibleDoesNotAllowIsRefused\(\) has parameter \$actions with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:createStub\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Unable to resolve the template type RealInstanceType in call to method PHPUnit\\Framework\\TestCase\:\:getMockBuilder\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: Test/Unit/Plugin/RefundAdapterPluginTest.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function spl_autoload_register expects \(callable\(string\)\: void\)\|null, array\{Magento\\Framework\\TestFramework\\Unit\\Autoloader\\GeneratedClassesAutoloader, ''load''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Test/Unit/bootstrap.php

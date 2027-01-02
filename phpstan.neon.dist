@@ -14,3 +14,9 @@ parameters:
         - Plugin
         - Test
         - registration.php
+    excludePaths:
+        analyse:
+            # Its stand-in for the generated OrderExtensionInterface implements only the PayPossible accessors. That
+            # matches the empty interface the unit-test generator creates, but PHPStan generates the interface with
+            # every module's extension attributes, and reports the missing methods as an error no baseline can ignore.
+            - Test/Unit/Plugin/OrderRepositoryPluginTest.php
