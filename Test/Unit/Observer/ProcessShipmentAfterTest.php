@@ -44,6 +44,11 @@ class ProcessShipmentAfterTest extends TestCase
     private const PP_ORDER_ID = '1e2d3c4b-5a6f-4e7d-8c9b-0a1f2e3d4c5b';
 
     /**
+     * In v1, an action PayPossible allows is the URL to perform it; one it doesn't is null.
+     */
+    private const SHIP_URL = 'https://app-staging.paypossible.com/api/v1/orders/' . self::PP_ORDER_ID . '/ship/';
+
+    /**
      * @var Client|MockObject
      */
     private $client;
@@ -116,7 +121,11 @@ class ProcessShipmentAfterTest extends TestCase
     /**
      * @var array The PayPossible order the stubbed GET orders/:id/ returns.
      */
-    private $payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => 'approved', 'actions' => ['ship' => true]];
+    private $payPossibleOrder = [
+        'id' => self::PP_ORDER_ID,
+        'status' => 'approved',
+        'actions' => ['ship' => self::SHIP_URL],
+    ];
 
     /**
      * @var \Exception|null What the stubbed GET orders/:id/ throws instead, if set.
@@ -355,6 +364,17 @@ class ProcessShipmentAfterTest extends TestCase
         $this->observer()->execute($this->createEvent());
     }
 
+    public function testShipAllowedInTheV2ShapeIsSent(): void
+    {
+        $this->client = $this->createMock(Client::class);
+        $this->client->method('getOrder')
+            ->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'approved', 'actions' => ['ship' => true]]);
+        $this->client->expects($this->once())->method('shipOrder')
+            ->willReturn(['id' => self::PP_ORDER_ID, 'status' => 'shipped']);
+
+        $this->observer()->execute($this->createEvent());
+    }
+
     public function testShipApiFailureLeavesOrderUninvoicedAndTellsAdmin(): void
     {
         $this->messageManager = $this->createMock(ManagerInterface::class);
@@ -497,7 +517,7 @@ class ProcessShipmentAfterTest extends TestCase
         $this->client = $this->stubClient($this->createMock(Client::class));
         $this->messageManager = $this->createMock(ManagerInterface::class);
         $this->invoice = $this->stubInvoice($this->createMock(Invoice::class));
-        $this->payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => $status, 'actions' => ['ship' => false]];
+        $this->payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => $status, 'actions' => ['ship' => null]];
         $this->client->expects($this->never())->method('shipOrder');
         $this->messageManager->expects($this->once())->method('addNoticeMessage')
             ->with($this->callback(
@@ -513,7 +533,7 @@ class ProcessShipmentAfterTest extends TestCase
     {
         $this->client = $this->stubClient($this->createMock(Client::class));
         $this->invoiceService = $this->stubInvoiceService($this->createMock(InvoiceService::class));
-        $this->payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => 'shipped', 'actions' => ['ship' => false]];
+        $this->payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => 'shipped', 'actions' => ['ship' => null]];
         $this->loadedOrder = $this->createLoadedOrder(self::PP_ORDER_ID, false);
         $this->client->expects($this->never())->method('shipOrder');
         $this->invoiceService->expects($this->never())->method('prepareInvoice');
@@ -526,24 +546,27 @@ class ProcessShipmentAfterTest extends TestCase
      */
     public static function shipNotAllowedProvider(): array
     {
-        // [PayPossible status, actions.ship, or null for no actions at all]
+        // [PayPossible status, the actions, or null for no actions at all]
         return [
-            'approved but ship not allowed' => ['approved', false],
-            'refunded' => ['refunded', false],
-            'cancelled' => ['cancelled', false],
+            'approved but ship not allowed' => ['approved', ['ship' => null]],
+            'refunded' => ['refunded', ['ship' => null, 'refund' => null]],
+            'cancelled' => ['cancelled', ['ship' => null]],
+            'ship false, as v2 says it' => ['approved', ['ship' => false]],
             'no actions' => ['approved', null],
         ];
     }
 
     /**
      * @dataProvider shipNotAllowedProvider
+     * @param string $status
+     * @param array<string,mixed>|null $actions
      */
     #[DataProvider('shipNotAllowedProvider')]
-    public function testShipPayPossibleDoesNotAllowIsReported(string $status, ?bool $ship): void
+    public function testShipPayPossibleDoesNotAllowIsReported(string $status, ?array $actions): void
     {
         $payPossibleOrder = ['id' => self::PP_ORDER_ID, 'status' => $status];
-        if ($ship !== null) {
-            $payPossibleOrder['actions'] = ['ship' => $ship];
+        if ($actions !== null) {
+            $payPossibleOrder['actions'] = $actions;
         }
         $this->client = $this->stubClient($this->createMock(Client::class));
         $this->messageManager = $this->createMock(ManagerInterface::class);

@@ -21,6 +21,7 @@ use Magento\Sales\Api\TransactionRepositoryInterface;
 use Magento\Sales\Model\Order;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Api\OrderActions;
 use PayPossible\PaymentGateway\Model\Config;
 use PayPossible\PaymentGateway\Model\OrderPayloadBuilder;
 
@@ -243,7 +244,7 @@ class ProcessShipmentAfter implements ObserverInterface
             );
         }
 
-        if (($paypossibleOrder['actions']['ship'] ?? null) === true) {
+        if ((new OrderActions($paypossibleOrder))->allows('ship')) {
             return $this->notifyShipped($paypossibleOrderId, $order);
         }
 

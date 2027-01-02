@@ -19,6 +19,7 @@ use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Model\Order\RefundAdapterInterface;
 use PayPossible\PaymentGateway\Model\Api\ApiException;
 use PayPossible\PaymentGateway\Model\Api\Client;
+use PayPossible\PaymentGateway\Model\Api\OrderActions;
 use PayPossible\PaymentGateway\Model\Config;
 use Psr\Log\LoggerInterface;
 
@@ -168,7 +169,7 @@ class RefundAdapterPlugin
             ));
         }
 
-        if (($paypossibleOrder['actions']['refund'] ?? null) !== true) {
+        if (!(new OrderActions($paypossibleOrder))->allows('refund')) {
             throw new LocalizedException(__(
                 'PayPossible does not allow a refund of this order (status "%1"), so the credit memo was not saved.',
                 $paypossibleOrder['status'] ?? ''
