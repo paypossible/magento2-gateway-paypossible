@@ -88,6 +88,10 @@ foreach ($installed["packages"] ?? $installed as $package) {
 }' "$work_dir/vendor/composer/installed.json"
 
 installed_module="$work_dir/vendor/paypossible/payment-gateway"
+# The path repository honours .gitattributes export-ignore, so the install above has exactly what a store gets: no
+# tests or PHPUnit config. Add them back to the installed copy, so the tests run against the installed package.
+rsync -a "$work_dir/module/Test" "$work_dir/module/phpunit.xml.dist" "$installed_module/"
+
 echo "==> Running tests"
 "$php_binary" "$work_dir/vendor/bin/phpunit" -c "$installed_module/phpunit.xml.dist" --do-not-cache-result \
     ${phpunit_args[@]+"${phpunit_args[@]}"}
